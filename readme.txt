@@ -1,0 +1,59 @@
+=== Slide Crafter Reborn ===
+Contributors: tlloancy
+Donate link: https://donorbox.org/wordpress-plugins
+Tags: slider, responsive, parametric, slides
+Requires at least: 5.0
+Tested up to: 6.8
+Stable tag: 1.0.0
+Requires PHP: 7.0
+License: GPLv2 or later
+License URI: http://www.gnu.org/licenses/gpl-2.0.html
+
+Create responsive sliders with a secure, parametric interface.
+
+== Description ==
+
+**Slide Crafter Reborn** allows you to create and manage responsive sliders using a custom post type. Features include:
+
+- **Parametric Customization**: Configure slides per view, spacing, loop, pagination, navigation, autoplay, speed, animation type, and custom CSS.
+- **Responsive Sliders**: Powered by Swiper, ensuring compatibility across devices.
+- **Dynamic Cards**: Add up to 10 cards with a user-friendly repeater interface.
+- **Easy Integration**: Use the `[slidecrafterreborn_slide id="X"]` shortcode, displayed in the admin list.
+- **User-Friendly**: Immediate slide ID display, real-time preview, and clear save/update feedback.
+
+== Installation ==
+
+1. Upload the `slide-crafter-reborn` folder to `/wp-content/plugins/`.
+2. Activate the plugin via the WordPress 'Plugins' page.
+3. Create sliders under the "Slides" menu in the WordPress admin.
+
+== Frequently Asked Questions ==
+
+= How do I customize sliders? =
+Use the settings form in the slide editor to adjust slides per view, spacing, loop, pagination, navigation, autoplay, speed, animation type, and add up to 10 cards.
+
+= Is it secure? =
+Yes, the plugin avoids arbitrary code inputs and uses WordPress sanitization functions.
+
+== Changelog ==
+
+= 1.0.0 =
+* Initial release with parametric slider creation and Swiper integration.
+* Fixed missing form elements error in admin.js.
+* Corrected CPT mismatch from scrslide to scr_slide.
+* Ensured continuous preview looping with Swiper.
+* Polished UI with gold accents and smooth transitions.
+* Optimized save system using wp_options.
+
+== Source Code ==
+
+Non-minified source code is available at: https://github.com/yourusername/slide-crafter-reborn
+
+To build the plugin:
+```
+npm install
+npm run build
+```
+
+Dependencies:
+- Swiper: https://github.com/nolimits4web/swiper

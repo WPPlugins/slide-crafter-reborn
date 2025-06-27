@@ -1,0 +1,23 @@
+.slidecrafterreborn-slider-preview {
+    padding: 20px;
+    background: #fafafa;
+    border-radius: 4px;
+}
+.slidecrafterreborn-slider-preview .swiper-button-prev,
+.slidecrafterreborn-slider-preview .swiper-button-next {
+    color: gold;
+    background: rgba(0,0,0,0.5);
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    opacity: 1;
+    transition: opacity 0.3s;
+    z-index: 10;
+}
+.slidecrafterreborn-slider-preview .swiper-button-prev:hover,
+.slidecrafterreborn-slider-preview .swiper-button-next:hover {
+    opacity: 0.8;
+}
+.slidecrafterreborn-slider-preview .swiper-pagination-bullet-active {
+    background: gold;
+}
