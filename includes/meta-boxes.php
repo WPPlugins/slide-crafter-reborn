@@ -1,10 +1,6 @@
 <?php
 if (!defined('ABSPATH')) exit;
 
-function slidecrafterreborn_unescape_html($html) {
-    return html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-}
-
 function slidecrafterreborn_slide_metaboxes() {
     add_meta_box(
         'slidecrafterreborn_content',
