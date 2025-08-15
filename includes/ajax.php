@@ -46,7 +46,7 @@ function slidecrafterreborn_sanitize_css($css) {
             $sanitized_css .= "$selector { $valid_props } ";
         }
     }
-    slidecrafterreborn_log('Sanitized CSS, result length: ' . strlen($sanitized_css));
+    slidecrafterreborn_log('Sanitized CSS, result length: ' . strlen($sanitized_css), 'DEBUG');
     return $sanitized_css;
 }
 
@@ -78,7 +78,7 @@ function slidecrafterreborn_save_slide() {
         $pagination = isset($_POST['pagination']) ? filter_var($_POST['pagination'], FILTER_VALIDATE_BOOLEAN) : true;
         $navigation = isset($_POST['navigation']) ? filter_var($_POST['navigation'], FILTER_VALIDATE_BOOLEAN) : false;
         $autoplay = isset($_POST['autoplay']) ? filter_var($_POST['autoplay'], FILTER_VALIDATE_BOOLEAN) : true;
-        slidecrafterreborn_log('Received slide data, ID: ' . $post_id . ', title: ' . $title . ', cards count: ' . count($cards) . ', custom_css length: ' . strlen($custom_css) . ', memory usage: ' . memory_get_usage() . ' bytes', 'INFO');
+        slidecrafterreborn_log('Received slide data, ID: ' . $post_id . ', title: ' . $title . ', cards count: ' . count($cards) . ', custom_css length: ' . strlen($custom_css) . ', memory usage: ' . memory_get_usage() . ' bytes', 'DEBUG');
         if (!$title) {
             slidecrafterreborn_log('Save failed - Title is required', 'ERROR');
             wp_send_json_error(['message' => esc_html__('Title is required.', 'slide-crafter-reborn')]);
@@ -109,7 +109,7 @@ function slidecrafterreborn_save_slide() {
             wp_send_json_error(['message' => sprintf(esc_html__('Title save failed: %s', 'slide-crafter-reborn'), $result->get_error_message())]);
         } else {
             $post_id = is_int($result) ? $result : $post_id;
-            slidecrafterreborn_log('Title saved for slide ID ' . $post_id . ': ' . $title, 'INFO');
+            slidecrafterreborn_log('Title saved for slide ID ' . $post_id . ': ' . $title, 'DEBUG');
         }
         $slide_data = [
             'title' => $title,
@@ -132,7 +132,7 @@ function slidecrafterreborn_save_slide() {
             slidecrafterreborn_log('Failed to update option ' . $option_name, 'ERROR');
             wp_send_json_error(['message' => esc_html__('Failed to save slide content.', 'slide-crafter-reborn')]);
         }
-        slidecrafterreborn_log('Saved slide ID ' . $post_id . ', option_name: ' . $option_name . ', memory usage: ' . memory_get_usage() . ' bytes', 'INFO');
+        slidecrafterreborn_log('Saved slide ID ' . $post_id . ', option_name: ' . $option_name . ', memory usage: ' . memory_get_usage() . ' bytes', 'DEBUG');
         wp_send_json_success(['id' => $post_id, 'is_update' => $post_id !== absint($_POST['post_id'])]);
     } catch (Exception $e) {
         slidecrafterreborn_log('Save exception for slide ID ' . $post_id . ': ' . $e->getMessage(), 'ERROR');

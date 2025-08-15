@@ -1,11 +1,10 @@
-<txt>
 === Slide Crafter Reborn ===
 Contributors: tlloancy
 Donate link: https://donorbox.org/wordpress-plugins
 Tags: slider, responsive, parametric, slides
 Requires at least: 5.0
 Tested up to: 6.8
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 Requires PHP: 7.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -33,6 +32,9 @@ Use the settings form in the slide editor to adjust slides per view, spacing, lo
 Yes, the plugin avoids arbitrary code inputs and uses WordPress sanitization functions.
 
 == Changelog ==
+= 1.0.4 =
+* Fixed debug log pollution by restricting logging to ERROR level by default, downgrading non-critical logs to DEBUG.
+
 = 1.0.3 =
 * Fixed fatal error caused by duplicate `slidecrafterreborn_unescape_html` function definition by removing it from `meta-boxes.php`.
 

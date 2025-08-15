@@ -3,11 +3,11 @@ if (!defined('ABSPATH')) exit;
 
 function slidecrafterreborn_register_cpt() {
     if (post_type_exists('slcr_reborn_slide')) {
-        slidecrafterreborn_log('CPT slcr_reborn_slide already registered, skipping', 'INFO');
+        slidecrafterreborn_log('CPT slcr_reborn_slide already registered, skipping', 'DEBUG');
         return;
     }
     $hook = current_filter();
-    slidecrafterreborn_log('Attempting to register CPT slcr_reborn_slide on hook: ' . $hook, 'INFO');
+    slidecrafterreborn_log('Attempting to register CPT slcr_reborn_slide on hook: ' . $hook, 'DEBUG');
     $args = [
         'labels' => [
             'name' => esc_html__('Slides', 'slide-crafter-reborn'),
@@ -31,16 +31,18 @@ function slidecrafterreborn_register_cpt() {
         'publicly_queryable' => false,
         'show_ui' => true,
     ];
+    slidecrafterreborn_log('CPT registration args: ' . json_encode($args), 'DEBUG');
     $result = register_post_type('slcr_reborn_slide', $args);
-    slidecrafterreborn_log('CPT registration args: ' . json_encode($args), 'INFO');
     if (is_wp_error($result)) {
         slidecrafterreborn_log('CPT registration failed with error: ' . $result->get_error_message(), 'ERROR');
-    } elseif (post_type_exists('slcr_reborn_slide')) {
-        slidecrafterreborn_log('CPT slcr_reborn_slide successfully registered on hook: ' . $hook, 'INFO');
     } else {
-        slidecrafterreborn_log('CPT registration failed without specific error', 'ERROR');
+        slidecrafterreborn_log('CPT slcr_reborn_slide successfully registered on hook: ' . $hook, 'DEBUG');
     }
     wp_cache_flush();
     flush_rewrite_rules(false);
 }
-add_action('init', 'slidecrafterreborn_register_cpt', 10);
+
+// Ensure the init hook is added only once
+if (!has_action('init', 'slidecrafterreborn_register_cpt')) {
+    add_action('init', 'slidecrafterreborn_register_cpt', 10);
+}

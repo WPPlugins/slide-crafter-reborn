@@ -37,7 +37,7 @@ function slidecrafterreborn_slide_shortcode($atts) {
     } else {
         $custom_css_style = '';
     }
-    slidecrafterreborn_log('Rendering slide ID ' . $post_id . ', cards count: ' . count($cards) . ', settings: ' . json_encode($settings), 'INFO');
+    slidecrafterreborn_log('Rendering slide ID ' . $post_id . ', cards count: ' . count($cards) . ', settings: ' . json_encode($settings), 'DEBUG');
     ob_start();
     ?>
     <div class="swiper slidecrafterreborn-slider slidecrafterreborn-slider-<?php echo esc_attr($post_id); ?>" id="<?php echo esc_attr($unique_id); ?>" data-swiper-initialized="false">

@@ -3,7 +3,7 @@
  * Plugin Name: Slide Crafter Reborn
  * Plugin URI: https://github.com/tlloancy/slide-crafter-reborn
  * Description: Create responsive slider carousels with dynamic cards, real-time preview, and shortcode output.
- * Version: 1.0.3
+ * Version: 1.0.4
  * Author: Thomas Lloancy
  * Author URI: https://github.com/tlloancy
  * License: GPL-2.0-or-later
@@ -19,8 +19,8 @@ if (!defined('ABSPATH')) {
 if (!function_exists('slidecrafterreborn_log')) {
     function slidecrafterreborn_log($message, $level = 'INFO') {
         if (defined('WP_DEBUG') && WP_DEBUG) {
-            $levels = ['ERROR' => 1, 'WARNING' => 2, 'INFO' => 3];
-            $min_level = defined('SLIDECRAFTER_LOG_LEVEL') ? SLIDECRAFTER_LOG_LEVEL : 'INFO';
+            $levels = ['ERROR' => 1, 'WARNING' => 2, 'INFO' => 3, 'DEBUG' => 4];
+            $min_level = defined('SLIDECRAFTER_LOG_LEVEL') ? SLIDECRAFTER_LOG_LEVEL : 'ERROR';
             if ($levels[$level] <= $levels[$min_level]) {
                 error_log('Slide Crafter Reborn [' . $level . ']: ' . $message);
             }
@@ -41,7 +41,7 @@ require_once plugin_dir_path(__FILE__) . 'includes/ajax.php';
 
 function slidecrafterreborn_enqueue_admin_scripts($hook) {
     if (!in_array($hook, ['post.php', 'post-new.php', 'edit.php']) || get_post_type() !== 'slcr_reborn_slide') {
-        slidecrafterreborn_log('Not enqueuing scripts for hook: ' . $hook, 'INFO');
+        slidecrafterreborn_log('Not enqueuing scripts for hook: ' . $hook, 'DEBUG');
         return;
     }
     wp_enqueue_style('slidecrafterreborn-admin', plugin_dir_url(__FILE__) . 'css/admin.css', [], '1.0.0');
@@ -62,7 +62,7 @@ function slidecrafterreborn_enqueue_admin_scripts($hook) {
         'created' => esc_js(__('Slide created successfully!', 'slide-crafter-reborn')),
         'error' => esc_js(__('Error saving slide.', 'slide-crafter-reborn'))
     ]);
-    slidecrafterreborn_log('Enqueued scripts for hook: ' . $hook, 'INFO');
+    slidecrafterreborn_log('Enqueued scripts for hook: ' . $hook, 'DEBUG');
 }
 add_action('admin_enqueue_scripts', 'slidecrafterreborn_enqueue_admin_scripts');
 
@@ -85,15 +85,17 @@ function slidecrafterreborn_admin_notices() {
     if (!current_user_can('manage_options')) return;
     $post_types = get_post_types(['_builtin' => false], 'objects');
     if (isset($post_types['slcr_reborn_slide'])) {
+        slidecrafterreborn_log('Displaying success notice for active plugin', 'DEBUG');
         echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__('Slide Crafter Reborn is active. Create slider carousels under the Slides menu.', 'slide-crafter-reborn') . '</p></div>';
     } else {
+        slidecrafterreborn_log('Displaying error notice for unregistered CPT', 'ERROR');
         echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__('Slide Crafter Reborn: The Slides CPT is not registered. Check debug.log.', 'slide-crafter-reborn') . '</p></div>';
     }
 }
 add_action('admin_notices', 'slidecrafterreborn_admin_notices');
 
 register_activation_hook(__FILE__, function () {
-    slidecrafterreborn_log('Plugin activated', 'INFO');
+    slidecrafterreborn_log('Plugin activated', 'DEBUG');
     wp_cache_flush();
     flush_rewrite_rules(false);
 });
@@ -111,7 +113,7 @@ function slidecrafterreborn_fix_escaped_cards() {
         }, $data['cards']);
         update_option($option->option_name, json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
     }
-    slidecrafterreborn_log('Fixed escaped card content in database', 'INFO');
+    slidecrafterreborn_log('Fixed escaped card content in database', 'DEBUG');
 }
 register_activation_hook(__FILE__, 'slidecrafterreborn_fix_escaped_cards');
 

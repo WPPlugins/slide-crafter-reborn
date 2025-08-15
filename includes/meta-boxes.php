@@ -42,7 +42,7 @@ function slidecrafterreborn_content_callback($post) {
     }
     $custom_css = $settings['custom_css'] ?? '';
     $slides_per_view = $settings['animation_type'] === 'cube' ? 1 : ($settings['slides_per_view'] ?? 3);
-    slidecrafterreborn_log('Rendering content callback for slide ID ' . $post->ID . ', cards count: ' . count($cards), 'INFO');
+    slidecrafterreborn_log('Rendering content callback for slide ID ' . $post->ID . ', cards count: ' . count($cards), 'DEBUG');
     ?>
     <div class="slidecrafterreborn-preview" style="border:1px solid #ddd;padding:20px;margin-bottom:20px;background:#fff;min-height:200px;overflow-x:auto;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.1);">
         <h3 style="color:#333;margin:0 0 10px;font-size:18px;"><?php esc_html_e('Aperçu en temps réel', 'slide-crafter-reborn'); ?></h3>
@@ -146,7 +146,7 @@ function slidecrafterreborn_settings_callback($post) {
     $pagination = $settings['pagination'] ?? true;
     $navigation = $settings['navigation'] ?? false;
     $autoplay = $settings['autoplay'] ?? false;
-    slidecrafterreborn_log('Rendering settings callback for slide ID ' . $post->ID, 'INFO');
+    slidecrafterreborn_log('Rendering settings callback for slide ID ' . $post->ID, 'DEBUG');
     ?>
     <div style="background:#fff;padding:15px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.1);">
         <p style="margin:8px 0;">
@@ -213,7 +213,7 @@ function slidecrafterreborn_save_meta($post_id) {
         if (is_wp_error($result)) {
             slidecrafterreborn_log('Fallback title save failed for slide ID ' . $post_id . ': ' . $result->get_error_message(), 'ERROR');
         } else {
-            slidecrafterreborn_log('Fallback title saved for slide ID ' . $post_id . ': ' . $title, 'INFO');
+            slidecrafterreborn_log('Fallback title saved for slide ID ' . $post_id . ': ' . $title, 'DEBUG');
         }
     }
 }
