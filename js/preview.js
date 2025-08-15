@@ -1,4 +1,10 @@
 (function($) {
+    function slidecrafterreborn_log(message, level = 'log') {
+        if (window.location.search.includes('debug=1')) {
+            console[level](`Slide Crafter Reborn: ${message}`);
+        }
+    }
+
     $(document).ready(function() {
         var $previewWrapper = $('.slidecrafterreborn-slider-preview .swiper-wrapper');
         var $previewContainer = $('.slidecrafterreborn-slider-preview');
@@ -11,7 +17,6 @@
         var $autoplayInput = $('#autoplay');
         var $transitionSpeedInput = $('#transition_speed');
         var $animationTypeInput = $('#animation_type');
-
         function updatePreview() {
             var cards = [];
             $('#slidecrafterreborn-cards textarea[name="cards[]"]').each(function() {
@@ -35,8 +40,7 @@
             if (animationType === 'cube') {
                 slidesPerView = 1;
             }
-            console.log('Slide Crafter Reborn: Updating preview, cards count: ' + cards.length + ', settings: ' + JSON.stringify({slidesPerView, spaceBetween, loop, pagination, navigation, autoplay, transitionSpeed, animationType}));
-
+            slidecrafterreborn_log('Updating preview, cards count: ' + cards.length + ', settings: ' + JSON.stringify({slidesPerView, spaceBetween, loop, pagination, navigation, autoplay, transitionSpeed, animationType}));
             var allowedProps = ['color', 'background-color', 'font-size', 'font-weight', 'text-align', 'padding', 'margin', 'border', 'border-radius', 'width', 'height', 'display', 'position', 'top', 'right', 'bottom', 'left', 'line-height'];
             var sanitizedCss = '';
             if (css) {
@@ -67,11 +71,9 @@
                     }
                 });
             }
-
             $previewContainer.find('.swiper-wrapper').empty();
             $previewContainer.find('.swiper-pagination').css('display', pagination ? 'block' : 'none');
             $previewContainer.find('.swiper-button-prev, .swiper-button-next').css('display', navigation ? 'block' : 'none');
-
             cards.forEach(function(card) {
                 if (card) {
                     $previewWrapper.append('<div class="swiper-slide" style="display:flex;justify-content:center;">' + card + '</div>');
@@ -83,14 +85,13 @@
             if (sanitizedCss) {
                 $('<style id="slidecrafterreborn-preview-style">.slidecrafterreborn-slider-preview .swiper-slide { ' + sanitizedCss + ' }</style>').appendTo('head');
             }
-
             if ($previewContainer.data('swiper')) {
                 $previewContainer.data('swiper').destroy(true, true);
                 $previewContainer.removeData('swiper');
             }
             function initSwiper() {
                 if (typeof Swiper === 'undefined') {
-                    console.error('Swiper is not loaded for preview, retrying...');
+                    slidecrafterreborn_log('Swiper is not loaded for preview, retrying...', 'error');
                     setTimeout(initSwiper, 100);
                     return;
                 }
@@ -115,13 +116,11 @@
             }
             initSwiper();
         }
-
         var timeout;
         function debounceUpdate() {
             clearTimeout(timeout);
             timeout = setTimeout(updatePreview, 300);
         }
-
         $('#slidecrafterreborn-cards').on('input', 'textarea[name="cards[]"]', debounceUpdate);
         $cssInput.on('input', debounceUpdate);
         $slidesPerViewInput.on('change', updatePreview);
@@ -132,13 +131,11 @@
         $autoplayInput.on('change', updatePreview);
         $transitionSpeedInput.on('input', debounceUpdate);
         $animationTypeInput.on('change', updatePreview);
-
         $('#add-card').on('click', function() {
             setTimeout(function() {
                 updatePreview();
             }, 100);
         });
-
         updatePreview();
     });
 })(jQuery);

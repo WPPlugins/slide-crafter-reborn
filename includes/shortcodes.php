@@ -5,22 +5,19 @@ function slidecrafterreborn_slide_shortcode($atts) {
     $atts = shortcode_atts(['id' => ''], $atts, 'slidecrafterreborn_slide');
     $post_id = absint($atts['id']);
     if (!$post_id || get_post_type($post_id) !== 'slcr_reborn_slide') {
-        error_log('Slide Crafter Reborn: Invalid or missing slide ID: ' . $post_id);
+        slidecrafterreborn_log('Invalid or missing slide ID: ' . $post_id, 'ERROR');
         return '<p>' . esc_html__('Invalid or missing slide ID.', 'slide-crafter-reborn') . '</p>';
     }
-
     $slide_data = get_option('slidecrafterreborn_slide_' . $post_id);
     if (!$slide_data) {
-        error_log('Slide Crafter Reborn: Slide not found for ID: ' . $post_id);
+        slidecrafterreborn_log('Slide not found for ID: ' . $post_id, 'ERROR');
         return '<p>' . esc_html__('Slide not found.', 'slide-crafter-reborn') . '</p>';
     }
-
     $slide = json_decode($slide_data, true);
     if (!$slide || !isset($slide['cards']) || empty($slide['cards'])) {
-        error_log('Slide Crafter Reborn: No cards defined for slide ID ' . $post_id);
+        slidecrafterreborn_log('No cards defined for slide ID ' . $post_id, 'ERROR');
         return '<p>' . esc_html__('No cards defined for this slide.', 'slide-crafter-reborn') . '</p>';
     }
-
     $settings = $slide['settings'] ?? [];
     $cards = $slide['cards'];
     $slides_per_view = $settings['animation_type'] === 'cube' ? 1 : ($settings['slides_per_view'] ?? 3);
@@ -28,10 +25,8 @@ function slidecrafterreborn_slide_shortcode($atts) {
         $slides_per_view = count($cards);
     }
     $unique_id = 'swiper-' . wp_generate_uuid4();
-
     wp_enqueue_style('slidecrafterreborn-swiper', plugin_dir_url(__FILE__) . '../css/swiper-bundle.css', [], '8.4.7');
     wp_enqueue_script('slidecrafterreborn-swiper', plugin_dir_url(__FILE__) . '../js/swiper-bundle.js', [], '8.4.7', true);
-
     if (!empty($settings['custom_css'])) {
         $sanitized_css = slidecrafterreborn_sanitize_css($settings['custom_css']);
         if (!empty($sanitized_css)) {
@@ -42,15 +37,15 @@ function slidecrafterreborn_slide_shortcode($atts) {
     } else {
         $custom_css_style = '';
     }
-
-    error_log('Slide Crafter Reborn: Rendering slide ID ' . $post_id . ', cards count: ' . count($cards) . ', settings: ' . json_encode($settings));
-
+    slidecrafterreborn_log('Rendering slide ID ' . $post_id . ', cards count: ' . count($cards) . ', settings: ' . json_encode($settings), 'INFO');
     ob_start();
     ?>
     <div class="swiper slidecrafterreborn-slider slidecrafterreborn-slider-<?php echo esc_attr($post_id); ?>" id="<?php echo esc_attr($unique_id); ?>" data-swiper-initialized="false">
         <div class="swiper-wrapper" style="display:flex;" id="swiper-wrapper-<?php echo esc_attr(wp_generate_uuid4()); ?>" aria-live="off">
             <?php foreach ($cards as $index => $card): ?>
-                <div class="swiper-slide" style="display:flex;justify-content:center;" role="group" aria-label="<?php echo esc_attr(($index + 1) . ' / ' . count($cards)); ?>" data-swiper-slide-index="<?php echo esc_attr($index); ?>"><?php echo wp_kses_post($card); ?></div>
+                <div class="swiper-slide" style="display:flex;justify-content:center;" role="group" aria-label="<?php echo esc_attr(($index + 1) . ' / ' . count($cards)); ?>" data-swiper-slide-index="<?php echo esc_attr($index); ?>">
+                    <?php echo wp_kses_post(slidecrafterreborn_unescape_html($card)); ?>
+                </div>
             <?php endforeach; ?>
         </div>
         <div class="swiper-pagination slidecrafterreborn-pagination active-bullet-gold" style="display:<?php echo esc_attr(($settings['pagination'] ?? true) ? 'block' : 'none'); ?>;margin-top:10px;"></div>

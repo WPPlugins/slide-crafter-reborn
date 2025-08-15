@@ -1,28 +1,31 @@
 document.addEventListener('DOMContentLoaded', function() {
+    function slidecrafterreborn_log(message, level = 'log') {
+        if (window.location.search.includes('debug=1')) {
+            console[level](`Slide Crafter Reborn: ${message}`);
+        }
+    }
+
     function initSwiper(slider) {
         var uniqueId = slider.id;
         if (!uniqueId) {
-            console.error('Slide Crafter Reborn: No unique ID for slider');
+            slidecrafterreborn_log('No unique ID for slider', 'error');
             return;
         }
         if (slider.getAttribute('data-swiper-initialized') === 'true') {
             return;
         }
         slider.setAttribute('data-swiper-initialized', 'true');
-
         if (typeof Swiper === 'undefined') {
-            console.error('Slide Crafter Reborn: Swiper is not loaded for frontend, retrying...');
+            slidecrafterreborn_log('Swiper is not loaded for frontend, retrying...', 'error');
             setTimeout(function() { initSwiper(slider); }, 100);
             return;
         }
-
         var settings = slider.dataset.settings ? JSON.parse(slider.dataset.settings) : {};
         var slidesPerView = settings.animation_type === 'cube' ? 1 : (parseInt(settings.slidesPerView) || 3);
         var cardCount = slider.querySelectorAll('.swiper-slide').length;
         if (cardCount < slidesPerView) {
             slidesPerView = cardCount;
         }
-
         new Swiper('#' + uniqueId, {
             slidesPerView: slidesPerView,
             slidesPerGroup: 1,
@@ -37,8 +40,8 @@ document.addEventListener('DOMContentLoaded', function() {
             observer: true,
             observeParents: true,
             effect: settings.animation_type || 'slide',
-            pagination: settings.pagination === '1' || settings.pagination === true ? { 
-                el: '#' + uniqueId + ' .slidecrafterreborn-pagination', 
+            pagination: settings.pagination === '1' || settings.pagination === true ? {
+                el: '#' + uniqueId + ' .slidecrafterreborn-pagination',
                 clickable: true,
                 bulletClass: 'swiper-pagination-bullet',
                 bulletActiveClass: 'swiper-pagination-bullet-active',
@@ -46,14 +49,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     return '<span class="' + className + '" tabindex="0" role="button" aria-label="Go to slide ' + (index + 1) + '"></span>';
                 }
             } : false,
-            navigation: settings.navigation === '1' || settings.navigation === true ? { 
-                nextEl: '#' + uniqueId + ' .swiper-button-next', 
-                prevEl: '#' + uniqueId + ' .swiper-button-prev' 
+            navigation: settings.navigation === '1' || settings.navigation === true ? {
+                nextEl: '#' + uniqueId + ' .swiper-button-next',
+                prevEl: '#' + uniqueId + ' .swiper-button-prev'
             } : false,
-            autoplay: settings.autoplay === '1' || settings.autoplay === true ? { 
-                delay: parseInt(settings.transition_speed) || 3000, 
-                disableOnInteraction: false, 
-                pauseOnMouseEnter: false 
+            autoplay: settings.autoplay === '1' || settings.autoplay === true ? {
+                delay: parseInt(settings.transition_speed) || 3000,
+                disableOnInteraction: false,
+                pauseOnMouseEnter: false
             } : false,
             cubeEffect: { shadow: false, slideShadows: false },
             fadeEffect: { crossFade: true },
@@ -63,9 +66,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 1024: { slidesPerView: slidesPerView, spaceBetween: parseInt(settings.spaceBetween) || 20 }
             }
         });
-        console.log('Slide Crafter Reborn: Swiper initialized for ' + uniqueId);
+        slidecrafterreborn_log('Swiper initialized for ' + uniqueId);
     }
-
     document.querySelectorAll('.slidecrafterreborn-slider').forEach(function(slider) {
         initSwiper(slider);
     });

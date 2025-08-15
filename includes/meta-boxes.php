@@ -46,7 +46,7 @@ function slidecrafterreborn_content_callback($post) {
     }
     $custom_css = $settings['custom_css'] ?? '';
     $slides_per_view = $settings['animation_type'] === 'cube' ? 1 : ($settings['slides_per_view'] ?? 3);
-    error_log('Slide Crafter Reborn: Rendering content callback for slide ID ' . $post->ID . ', cards count: ' . count($cards));
+    slidecrafterreborn_log('Rendering content callback for slide ID ' . $post->ID . ', cards count: ' . count($cards), 'INFO');
     ?>
     <div class="slidecrafterreborn-preview" style="border:1px solid #ddd;padding:20px;margin-bottom:20px;background:#fff;min-height:200px;overflow-x:auto;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.1);">
         <h3 style="color:#333;margin:0 0 10px;font-size:18px;"><?php esc_html_e('Aperçu en temps réel', 'slide-crafter-reborn'); ?></h3>
@@ -54,7 +54,7 @@ function slidecrafterreborn_content_callback($post) {
             <div class="swiper-wrapper" style="display:flex;">
                 <?php foreach ($cards as $card): ?>
                     <?php if ($card): ?>
-                        <div class="swiper-slide" style="display:flex;justify-content:center;"><?php echo wp_kses_post($card); ?></div>
+                        <div class="swiper-slide" style="display:flex;justify-content:center;"><?php echo wp_kses_post(slidecrafterreborn_unescape_html($card)); ?></div>
                     <?php endif; ?>
                 <?php endforeach; ?>
             </div>
@@ -101,10 +101,9 @@ function slidecrafterreborn_content_callback($post) {
         jQuery(document).ready(function($) {
             var $cardsContainer = $('#slidecrafterreborn-cards');
             var cardCount = $cardsContainer.find('.card-field').length;
-
             $('#add-card').off('click').on('click', function(e) {
                 e.preventDefault();
-                console.log('Slide Crafter Reborn: Add card button clicked, current cardCount: ' + cardCount);
+                slidecrafterreborn_log('Add card button clicked, current cardCount: ' + cardCount);
                 if (cardCount >= 10) {
                     alert('<?php echo esc_js(__('Maximum 10 cards allowed.', 'slide-crafter-reborn')); ?>');
                     return;
@@ -117,14 +116,13 @@ function slidecrafterreborn_content_callback($post) {
                            '<button class="button remove-card" style="margin-top:5px;background:#dc3545;color:#fff;border:none;padding:8px 12px;border-radius:4px;"><?php echo esc_js(__('Remove Card', 'slide-crafter-reborn')); ?></button>' +
                            '</div>';
                 $cardsContainer.append(html);
-                console.log('Slide Crafter Reborn: Card added, index: ' + newIndex + ', new cardCount: ' + cardCount);
+                slidecrafterreborn_log('Card added, index: ' + newIndex + ', new cardCount: ' + cardCount);
             });
-
             $cardsContainer.off('click', '.remove-card').on('click', '.remove-card', function(e) {
                 e.preventDefault();
                 $(this).closest('.card-field').remove();
                 cardCount = Math.max(1, cardCount - 1);
-                console.log('Slide Crafter Reborn: Card removed, new cardCount: ' + cardCount);
+                slidecrafterreborn_log('Card removed, new cardCount: ' + cardCount);
             });
         });
     </script>
@@ -152,7 +150,7 @@ function slidecrafterreborn_settings_callback($post) {
     $pagination = $settings['pagination'] ?? true;
     $navigation = $settings['navigation'] ?? false;
     $autoplay = $settings['autoplay'] ?? false;
-    error_log('Slide Crafter Reborn: Rendering settings callback for slide ID ' . $post->ID);
+    slidecrafterreborn_log('Rendering settings callback for slide ID ' . $post->ID, 'INFO');
     ?>
     <div style="background:#fff;padding:15px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.1);">
         <p style="margin:8px 0;">
@@ -210,16 +208,16 @@ function slidecrafterreborn_settings_callback($post) {
 
 function slidecrafterreborn_save_meta($post_id) {
     if (!isset($_POST['slidecrafterreborn_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['slidecrafterreborn_nonce'])), 'slidecrafterreborn_settings_nonce')) {
-        error_log('Slide Crafter Reborn: Nonce verification failed for slide ID ' . $post_id);
+        slidecrafterreborn_log('Nonce verification failed for slide ID ' . $post_id, 'ERROR');
         return;
     }
     if (isset($_POST['slide_title'])) {
         $title = sanitize_text_field($_POST['slide_title']);
         $result = wp_update_post(['ID' => $post_id, 'post_title' => $title], true);
         if (is_wp_error($result)) {
-            error_log('Slide Crafter Reborn: Fallback title save failed for slide ID ' . $post_id . ': ' . $result->get_error_message());
+            slidecrafterreborn_log('Fallback title save failed for slide ID ' . $post_id . ': ' . $result->get_error_message(), 'ERROR');
         } else {
-            error_log('Slide Crafter Reborn: Fallback title saved for slide ID ' . $post_id . ': ' . $title);
+            slidecrafterreborn_log('Fallback title saved for slide ID ' . $post_id . ': ' . $title, 'INFO');
         }
     }
 }

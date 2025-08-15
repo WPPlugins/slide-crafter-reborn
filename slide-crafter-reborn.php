@@ -3,7 +3,7 @@
  * Plugin Name: Slide Crafter Reborn
  * Plugin URI: https://github.com/tlloancy/slide-crafter-reborn
  * Description: Create responsive slider carousels with dynamic cards, real-time preview, and shortcode output.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: Thomas Lloancy
  * Author URI: https://github.com/tlloancy
  * License: GPL-2.0-or-later
@@ -12,9 +12,26 @@
  * Domain Path: /languages
  * Requires PHP: 7.0
  */
-
 if (!defined('ABSPATH')) {
     exit;
+}
+
+if (!function_exists('slidecrafterreborn_log')) {
+    function slidecrafterreborn_log($message, $level = 'INFO') {
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+            $levels = ['ERROR' => 1, 'WARNING' => 2, 'INFO' => 3];
+            $min_level = defined('SLIDECRAFTER_LOG_LEVEL') ? SLIDECRAFTER_LOG_LEVEL : 'INFO';
+            if ($levels[$level] <= $levels[$min_level]) {
+                error_log('Slide Crafter Reborn [' . $level . ']: ' . $message);
+            }
+        }
+    }
+}
+
+if (!function_exists('slidecrafterreborn_unescape_html')) {
+    function slidecrafterreborn_unescape_html($html) {
+        return html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
 }
 
 require_once plugin_dir_path(__FILE__) . 'includes/cpt.php';
@@ -24,7 +41,7 @@ require_once plugin_dir_path(__FILE__) . 'includes/ajax.php';
 
 function slidecrafterreborn_enqueue_admin_scripts($hook) {
     if (!in_array($hook, ['post.php', 'post-new.php', 'edit.php']) || get_post_type() !== 'slcr_reborn_slide') {
-        error_log('Slide Crafter Reborn: Not enqueuing scripts for hook: ' . $hook);
+        slidecrafterreborn_log('Not enqueuing scripts for hook: ' . $hook, 'INFO');
         return;
     }
     wp_enqueue_style('slidecrafterreborn-admin', plugin_dir_url(__FILE__) . 'css/admin.css', [], '1.0.0');
@@ -33,7 +50,6 @@ function slidecrafterreborn_enqueue_admin_scripts($hook) {
     wp_enqueue_script('slidecrafterreborn-swiper', plugin_dir_url(__FILE__) . 'js/swiper-bundle.js', [], '8.4.7', true);
     wp_enqueue_script('slidecrafterreborn-admin', plugin_dir_url(__FILE__) . 'js/admin.js', ['jquery'], '1.0.0', true);
     wp_enqueue_script('slidecrafterreborn-preview', plugin_dir_url(__FILE__) . 'js/preview.js', ['jquery', 'slidecrafterreborn-swiper'], '1.0.0', true);
-
     wp_localize_script('slidecrafterreborn-admin', 'slidecrafterreborn_ajax', [
         'ajax_url' => admin_url('admin-ajax.php'),
         'save_nonce' => wp_create_nonce('slidecrafterreborn_save_slide'),
@@ -46,7 +62,7 @@ function slidecrafterreborn_enqueue_admin_scripts($hook) {
         'created' => esc_js(__('Slide created successfully!', 'slide-crafter-reborn')),
         'error' => esc_js(__('Error saving slide.', 'slide-crafter-reborn'))
     ]);
-    error_log('Slide Crafter Reborn: Enqueued scripts for hook: ' . $hook);
+    slidecrafterreborn_log('Enqueued scripts for hook: ' . $hook, 'INFO');
 }
 add_action('admin_enqueue_scripts', 'slidecrafterreborn_enqueue_admin_scripts');
 
@@ -77,16 +93,27 @@ function slidecrafterreborn_admin_notices() {
 add_action('admin_notices', 'slidecrafterreborn_admin_notices');
 
 register_activation_hook(__FILE__, function () {
-    error_log('Slide Crafter Reborn: Plugin activated');
+    slidecrafterreborn_log('Plugin activated', 'INFO');
     wp_cache_flush();
     flush_rewrite_rules(false);
 });
 
-if (!function_exists('slidecrafterreborn_unescape_html')) {
-    function slidecrafterreborn_unescape_html($html) {
-        return html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+function slidecrafterreborn_fix_escaped_cards() {
+    global $wpdb;
+    $options = $wpdb->get_results("SELECT option_name, option_value FROM $wpdb->options WHERE option_name LIKE 'slidecrafterreborn_slide_%'");
+    foreach ($options as $option) {
+        $data = json_decode($option->option_value, true);
+        if (!isset($data['cards']) || !is_array($data['cards'])) {
+            continue;
+        }
+        $data['cards'] = array_map(function($card) {
+            return html_entity_decode($card, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }, $data['cards']);
+        update_option($option->option_name, json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
     }
+    slidecrafterreborn_log('Fixed escaped card content in database', 'INFO');
 }
+register_activation_hook(__FILE__, 'slidecrafterreborn_fix_escaped_cards');
 
 function slidecrafterreborn_manage_columns($columns) {
     $new_columns = [];
