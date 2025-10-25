@@ -38,7 +38,6 @@ function slidecrafterreborn_register_cpt() {
     } else {
         slidecrafterreborn_log('CPT slcr_reborn_slide successfully registered on hook: ' . $hook, 'DEBUG');
     }
-    wp_cache_flush();
     flush_rewrite_rules(false);
 }
 
