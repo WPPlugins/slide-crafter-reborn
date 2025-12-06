@@ -3,7 +3,7 @@
  * Plugin Name: Slide Crafter Reborn
  * Plugin URI: https://github.com/tlloancy/slide-crafter-reborn
  * Description: Create responsive slider carousels with dynamic cards, real-time preview, and shortcode output.
- * Version: 1.0.5
+ * Version: 1.1.0
  * Author: Thomas Lloancy
  * Author URI: https://github.com/tlloancy
  * License: GPL-2.0-or-later
@@ -44,6 +44,12 @@ function slidecrafterreborn_enqueue_admin_scripts($hook) {
         slidecrafterreborn_log('Not enqueuing scripts for hook: ' . $hook, 'DEBUG');
         return;
     }
+	wp_enqueue_style(
+        'slidecrafterreborn-admin-enhanced',
+        plugin_dir_url(__FILE__) . 'css/admin-enhanced.css',
+        [],
+        '1.0.5'
+    );
     wp_enqueue_style('slidecrafterreborn-admin', plugin_dir_url(__FILE__) . 'css/admin.css', [], '1.0.0');
     wp_enqueue_style('slidecrafterreborn-swiper', plugin_dir_url(__FILE__) . 'css/swiper-bundle.css', [], '8.4.7');
     wp_enqueue_script('jquery');
@@ -54,6 +60,7 @@ function slidecrafterreborn_enqueue_admin_scripts($hook) {
         'ajax_url' => admin_url('admin-ajax.php'),
         'save_nonce' => wp_create_nonce('slidecrafterreborn_save_slide'),
         'max_cards' => esc_js(__('Maximum 10 cards allowed.', 'slide-crafter-reborn')),
+		// translators: %d = numéro de la card
         'card_label' => esc_js(__('Card %d HTML', 'slide-crafter-reborn')),
         'remove_card' => esc_js(__('Remove Card', 'slide-crafter-reborn')),
         'no_cards' => esc_js(__('At least one card is required.', 'slide-crafter-reborn')),
@@ -76,11 +83,6 @@ function slidecrafterreborn_remove_metaboxes() {
 }
 add_action('add_meta_boxes', 'slidecrafterreborn_remove_metaboxes', 999);
 
-function slidecrafterreborn_load_textdomain() {
-    load_plugin_textdomain('slide-crafter-reborn', false, dirname(plugin_basename(__FILE__)) . '/languages');
-}
-add_action('plugins_loaded', 'slidecrafterreborn_load_textdomain');
-
 function slidecrafterreborn_admin_notices() {
     if (!current_user_can('manage_options')) return;
     $post_types = get_post_types(['_builtin' => false], 'objects');
@@ -89,6 +91,7 @@ function slidecrafterreborn_admin_notices() {
         echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__('Slide Crafter Reborn is active. Create slider carousels under the Slides menu.', 'slide-crafter-reborn') . '</p></div>';
     } else {
         slidecrafterreborn_log('Displaying error notice for unregistered CPT', 'ERROR');
+		// translators: %s = error message
         echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__('Slide Crafter Reborn: The Slides CPT is not registered. Check debug.log.', 'slide-crafter-reborn') . '</p></div>';
     }
 }

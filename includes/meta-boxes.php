@@ -78,20 +78,36 @@ function slidecrafterreborn_content_callback($post) {
     <h3 style="color:#333;font-size:16px;margin:10px 0;"><?php esc_html_e('Card Content (HTML)', 'slide-crafter-reborn'); ?></h3>
     <form id="slidecrafterreborn-form" style="background:#fff;padding:15px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.1);">
         <div id="slidecrafterreborn-cards">
-            <?php foreach ($cards as $index => $card): ?>
-                <div class="card-field" style="margin-bottom:20px;padding:10px;border:1px solid #ddd;border-radius:4px;background:#fafafa;">
-                    <label for="slide-card-<?php echo esc_attr($index); ?>" style="display:block;color:#333;font-weight:600;margin-bottom:5px;"><?php printf(esc_html__('Card %d HTML', 'slide-crafter-reborn'), esc_html($index + 1)); ?></label>
-                    <textarea id="slide-card-<?php echo esc_attr($index); ?>" name="cards[]" style="width:100%;height:200px;border:1px solid #ccc;border-radius:4px;padding:10px;font-family:monospace;font-size:14px;resize:vertical;" placeholder="Enter HTML for card <?php echo esc_attr($index + 1); ?> (e.g., &lt;article class=&quot;card&quot;&gt;...&lt;/article&gt;)"><?php echo $card ? esc_textarea(slidecrafterreborn_unescape_html($card)) : ''; ?></textarea>
-                    <button class="button remove-card" style="margin-top:5px;background:#dc3545;color:#fff;border:none;padding:8px 12px;border-radius:4px;<?php echo esc_attr($index === 0 ? 'display:none;' : ''); ?>"><?php esc_html_e('Remove Card', 'slide-crafter-reborn'); ?></button>
-                </div>
-            <?php endforeach; ?>
+    <?php foreach ($cards as $index => $card): ?>
+        <div class="scr-card">
+			
+            <label>
+				<?php
+					// translators: %d = numéro de la card
+					printf(esc_html__('Carte %d', 'slide-crafter-reborn'), esc_html($index + 1)); 
+				?>
+			</label>
+            
+            <textarea name="cards[]"><?php echo $card ? esc_textarea(slidecrafterreborn_unescape_html($card)) : '' ?></textarea>
+            
+            <?php if ($index > 0): ?>
+                <button type="button" class="button remove-card"><?php esc_html_e('Supprimer', 'slide-crafter-reborn'); ?></button>
+            <?php endif; ?>
         </div>
+    <?php endforeach; ?>
+</div>
         <p><button id="add-card" class="button button-secondary" type="button" style="background:#007bff;color:#fff;border:none;padding:8px 12px;border-radius:4px;"><?php esc_html_e('Add Card', 'slide-crafter-reborn'); ?></button></p>
         <p>
-            <label for="slide-custom-css" style="display:block;color:#333;font-weight:600;margin-bottom:5px;"><?php esc_html_e('Custom CSS (Restricted)', 'slide-crafter-reborn'); ?></label>
-            <textarea id="slide-custom-css" name="slide_custom_css" style="width:100%;height:200px;border:1px solid #ccc;border-radius:4px;padding:10px;font-family:monospace;font-size:14px;resize:vertical;" placeholder="Enter CSS (e.g., color: blue; background-color: #f0f0f0; font-size: 16px;)"><?php echo esc_textarea($custom_css); ?></textarea>
-            <small style="color:#666;font-size:12px;"><?php esc_html_e('Allowed properties: color, background-color, font-size, font-weight, text-align, padding, margin, border, border-radius, width, height, display, position, top, right, bottom, left, line-height', 'slide-crafter-reborn'); ?></small>
-        </p>
+    <label for="slide-custom-css" style="display:block;color:#1e293b;font-weight:600;margin-bottom:10px;font-size:15px;">
+        <?php esc_html_e('Custom CSS (Restricted)', 'slide-crafter-reborn'); ?>
+    </label>
+    
+<textarea id="slide-custom-css" name="slide_custom_css" rows="14"><?php echo esc_textarea(slidecrafterreborn_prettify_css_for_display($custom_css)) ?></textarea>
+
+    <small style="display:block;margin-top:8px;color:#64748b;font-size:12.5px;line-height:1.4;">
+        <?php esc_html_e('Allowed properties: color, background-color, font-size, font-weight, text-align, padding, margin, border, border-radius, width, height, display, position, top, right, bottom, left, line-height', 'slide-crafter-reborn'); ?>
+    </small>
+</p>
     </form>
     <script>
         jQuery(document).ready(function($) {
@@ -202,13 +218,32 @@ function slidecrafterreborn_settings_callback($post) {
     <?php
 }
 
+function slidecrafterreborn_prettify_css_for_display($css) {
+    if (empty($css)) {
+        return '';
+    }
+
+    // 1. On remet une règle par bloc
+    $css = preg_replace('/}/', "}\n", $css);
+    $css = preg_replace('/{/', " {\n    ", $css);
+    $css = preg_replace('/;/', ";\n    ", $css);
+
+    // 2. On enlève l'indentation devant les } finales
+    $css = preg_replace('/\n\s*}/', "\n}", $css);
+
+    // 3. Nettoyage des lignes vides multiples
+    $css = preg_replace('/\n{3,}/', "\n\n", $css);
+
+    return trim($css);
+}
+
 function slidecrafterreborn_save_meta($post_id) {
     if (!isset($_POST['slidecrafterreborn_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['slidecrafterreborn_nonce'])), 'slidecrafterreborn_settings_nonce')) {
         slidecrafterreborn_log('Nonce verification failed for slide ID ' . $post_id, 'ERROR');
         return;
     }
     if (isset($_POST['slide_title'])) {
-        $title = sanitize_text_field($_POST['slide_title']);
+        $title = sanitize_text_field(wp_unslash($_POST['slide_title']));
         $result = wp_update_post(['ID' => $post_id, 'post_title' => $title], true);
         if (is_wp_error($result)) {
             slidecrafterreborn_log('Fallback title save failed for slide ID ' . $post_id . ': ' . $result->get_error_message(), 'ERROR');

@@ -64,20 +64,20 @@ function slidecrafterreborn_save_slide() {
             wp_send_json_error(['message' => esc_html__('Security check failed.', 'slide-crafter-reborn')]);
         }
         $post_id = isset($_POST['post_id']) ? absint($_POST['post_id']) : 0;
-        $title = isset($_POST['title']) ? sanitize_text_field($_POST['title']) : '';
+        $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash($_POST['title'])) : '';
         $cards = isset($_POST['cards']) ? array_slice(array_filter(array_map(function($card) {
             $card = trim(html_entity_decode($card, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
             return !empty($card) ? slidecrafterreborn_sanitize_card($card) : null;
-        }, (array)$_POST['cards']), fn($card) => $card !== null), 0, 10) : [];
-        $custom_css = isset($_POST['custom_css']) ? slidecrafterreborn_sanitize_css($_POST['custom_css']) : '';
+        }, (array)wp_unslash($_POST['cards'])), fn($card) => $card !== null), 0, 10) : [];
+        $custom_css = isset($_POST['custom_css']) ? slidecrafterreborn_sanitize_css(wp_unslash($_POST['custom_css'])) : '';
         $transition_speed = isset($_POST['transition_speed']) ? absint($_POST['transition_speed']) : 3000;
         $animation_type = isset($_POST['animation_type']) ? sanitize_key($_POST['animation_type']) : 'slide';
         $slides_per_view = isset($_POST['slides_per_view']) ? absint($_POST['slides_per_view']) : 2;
         $space_between = isset($_POST['space_between']) ? absint($_POST['space_between']) : 20;
-        $loop = isset($_POST['loop']) ? filter_var($_POST['loop'], FILTER_VALIDATE_BOOLEAN) : true;
-        $pagination = isset($_POST['pagination']) ? filter_var($_POST['pagination'], FILTER_VALIDATE_BOOLEAN) : true;
-        $navigation = isset($_POST['navigation']) ? filter_var($_POST['navigation'], FILTER_VALIDATE_BOOLEAN) : false;
-        $autoplay = isset($_POST['autoplay']) ? filter_var($_POST['autoplay'], FILTER_VALIDATE_BOOLEAN) : true;
+        $loop = isset($_POST['loop']) ? filter_var(wp_unslash($_POST['loop']), FILTER_VALIDATE_BOOLEAN) : true;
+        $pagination = isset($_POST['pagination']) ? filter_var(wp_unslash($_POST['pagination']), FILTER_VALIDATE_BOOLEAN) : true;
+        $navigation = isset($_POST['navigation']) ? filter_var(wp_unslash($_POST['navigation']), FILTER_VALIDATE_BOOLEAN) : false;
+        $autoplay = isset($_POST['autoplay']) ? filter_var(wp_unslash($_POST['autoplay']), FILTER_VALIDATE_BOOLEAN) : true;
         slidecrafterreborn_log('Received slide data, ID: ' . $post_id . ', title: ' . $title . ', cards count: ' . count($cards) . ', custom_css length: ' . strlen($custom_css) . ', memory usage: ' . memory_get_usage() . ' bytes', 'DEBUG');
         if (!$title) {
             slidecrafterreborn_log('Save failed - Title is required', 'ERROR');
@@ -106,6 +106,7 @@ function slidecrafterreborn_save_slide() {
         }
         if (is_wp_error($result)) {
             slidecrafterreborn_log('Title save failed for slide ID ' . $post_id . ': ' . $result->get_error_message(), 'ERROR');
+			// translators: %s = message d'erreur
             wp_send_json_error(['message' => sprintf(esc_html__('Title save failed: %s', 'slide-crafter-reborn'), $result->get_error_message())]);
         } else {
             $post_id = is_int($result) ? $result : $post_id;
@@ -136,6 +137,7 @@ function slidecrafterreborn_save_slide() {
         wp_send_json_success(['id' => $post_id, 'is_update' => $post_id !== absint($_POST['post_id'])]);
     } catch (Exception $e) {
         slidecrafterreborn_log('Save exception for slide ID ' . $post_id . ': ' . $e->getMessage(), 'ERROR');
+		// translators: %s = message d'erreur
         wp_send_json_error(['message' => sprintf(esc_html__('An unexpected error occurred: %s', 'slide-crafter-reborn'), $e->getMessage())]);
     }
 }
