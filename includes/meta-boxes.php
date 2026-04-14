@@ -48,10 +48,26 @@ function slidecrafterreborn_content_callback($post) {
         <h3 style="color:#333;margin:0 0 10px;font-size:18px;"><?php esc_html_e('Aperçu en temps réel', 'slide-crafter-reborn'); ?></h3>
         <div class="swiper slidecrafterreborn-slider-preview" id="preview-<?php echo esc_attr($post->ID); ?>">
             <div class="swiper-wrapper" style="display:flex;">
-                <?php foreach ($cards as $card): ?>
-                    <?php if ($card): ?>
-                        <div class="swiper-slide" style="display:flex;justify-content:center;"><?php echo wp_kses_post(slidecrafterreborn_unescape_html($card)); ?></div>
-                    <?php endif; ?>
+                <?php
+                $source_type = $settings['source_type'] ?? 'manual';
+                $preview_cards = [];
+                if ($source_type === 'woo_featured' && class_exists('WooCommerce')) {
+                    $args = ['post_type' => 'product', 'posts_per_page' => 5, 'tax_query' => [['taxonomy' => 'product_visibility', 'field' => 'name', 'terms' => 'featured']]];
+                    $query = new WP_Query($args);
+                    if (!$query->have_posts()) {
+                        $args = ['post_type' => 'product', 'posts_per_page' => 5, 'orderby' => 'date', 'order' => 'DESC'];
+                        $query = new WP_Query($args);
+                    }
+                    while ($query->have_posts()) : $query->the_post();
+                        $preview_cards[] = '<div style="text-align:center;">📦 ' . get_the_title() . '</div>';
+                    endwhile;
+                    wp_reset_postdata();
+                } else { $preview_cards = $cards; }
+
+                foreach ($preview_cards as $card_content): ?>
+                    <div class="swiper-slide" style="display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;">
+                        <?php echo wp_kses_post(slidecrafterreborn_unescape_html($card_content)); ?>
+                    </div>
                 <?php endforeach; ?>
             </div>
             <div class="swiper-pagination slidecrafterreborn-pagination-preview active-bullet-gold" style="display:<?php echo esc_attr(($settings['pagination'] ?? true) ? 'block' : 'none'); ?>;margin-top:10px;"></div>
@@ -160,6 +176,15 @@ function slidecrafterreborn_settings_callback($post) {
     ?>
     <div style="background:#fff;padding:15px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.1);">
         <p style="margin:8px 0;">
+           <label for="source_type" style="display:block;color:#333;font-weight:600;margin-bottom:5px;"><?php esc_html_e('Source de données', 'slide-crafter-reborn'); ?></label>
+           <select id="source_type" name="slidecrafterreborn_settings[source_type]" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;">
+               <option value="manual" <?php selected($settings['source_type'] ?? 'manual', 'manual'); ?>><?php esc_html_e('Manuel (HTML)', 'slide-crafter-reborn'); ?></option>
+               <?php if (class_exists('WooCommerce')) : ?>
+                   <option value="woo_featured" <?php selected($settings['source_type'] ?? 'manual', 'woo_featured'); ?>><?php esc_html_e('Produits Phares (WooCommerce)', 'slide-crafter-reborn'); ?></option>
+              <?php endif; ?>
+           </select>
+        </p>
+        <p style="margin:8px 0;">
             <label for="slides_per_view" style="display:block;color:#333;font-weight:600;margin-bottom:5px;"><?php esc_html_e('Slides Per View', 'slide-crafter-reborn'); ?></label>
             <select id="slides_per_view" name="slidecrafterreborn_settings[slides_per_view]" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;">
                 <option value="1" <?php selected($slides_per_view, 1); ?>>1</option>
@@ -247,3 +272,20 @@ function slidecrafterreborn_save_meta($post_id) {
     }
 }
 add_action('save_post_slcr_reborn_slide', 'slidecrafterreborn_save_meta');
+
+add_action('wp_ajax_get_slide_preview_content', function() {
+    $source = $_POST['source'] ?? 'manual';
+    if ($source === 'woo_featured' && class_exists('WooCommerce')) {
+        $args = ['post_type' => 'product', 'posts_per_page' => 5, 'tax_query' => [['taxonomy' => 'product_visibility', 'field' => 'name', 'terms' => 'featured']]];
+        $query = new WP_Query($args);
+        if (!$query->have_posts()) {
+            $args = ['post_type' => 'product', 'posts_per_page' => 5, 'orderby' => 'date', 'order' => 'DESC'];
+            $query = new WP_Query($args);
+        }
+        while ($query->have_posts()) : $query->the_post();
+            echo '<div class="swiper-slide" style="display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;">📦 ' . get_the_title() . '</div>';
+        endwhile;
+        wp_reset_postdata();
+    }
+    wp_die();
+});

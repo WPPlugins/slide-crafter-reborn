@@ -49,8 +49,38 @@ function slidecrafterreborn_slide_shortcode($atts) {
     ?>
     <div class="swiper slidecrafterreborn-slider slidecrafterreborn-slider-<?php echo esc_attr($post_id); ?>" id="<?php echo esc_attr($unique_id); ?>" data-swiper-initialized="false">
         <div class="swiper-wrapper" style="display:flex;" id="swiper-wrapper-<?php echo esc_attr(wp_generate_uuid4()); ?>" aria-live="off">
-            <?php foreach ($cards as $index => $card): ?>
-                <div class="swiper-slide" style="display:flex;justify-content:center;" role="group" aria-label="<?php echo esc_attr(($index + 1) . ' / ' . count($cards)); ?>" data-swiper-slide-index="<?php echo esc_attr($index); ?>"><?php echo wp_kses_post($card); ?></div>
+            <?php
+            $source_type = $settings['source_type'] ?? 'manual';
+            $final_cards = [];
+
+            if ($source_type === 'woo_featured' && class_exists('WooCommerce')) {
+                // 1. Tenter les produits phares
+                $args = ['post_type' => 'product', 'posts_per_page' => 10, 'tax_query' => [['taxonomy' => 'product_visibility', 'field' => 'name', 'terms' => 'featured']]];
+                $loop = new WP_Query($args);
+
+                // 2. Fallback si vide : prendre les 10 derniers produits
+                if (!$loop->have_posts()) {
+                    $args = ['post_type' => 'product', 'posts_per_page' => 10, 'orderby' => 'date', 'order' => 'DESC'];
+                    $loop = new WP_Query($args);
+                }
+
+                while ($loop->have_posts()) : $loop->the_post();
+                    global $product;
+                    $final_cards[] = '<div class="scr-product-card">' .
+                        get_the_post_thumbnail(get_the_ID(), 'medium') .
+                        '<h4>' . get_the_title() . '</h4>' .
+                        '<span class="price">' . $product->get_price_html() . '</span>' .
+                        '</div>';
+                endwhile;
+                wp_reset_postdata();
+            } else {
+                $final_cards = $cards;
+            }
+
+            foreach ($final_cards as $index => $card_content): ?>
+                <div class="swiper-slide" style="display:flex;justify-content:center;" role="group">
+                    <?php echo wp_kses_post($card_content); ?>
+                </div>
             <?php endforeach; ?>
         </div>
         <div class="swiper-pagination slidecrafterreborn-pagination active-bullet-gold" style="display:<?php echo esc_attr(($settings['pagination'] ?? true) ? 'block' : 'none'); ?>;margin-top:10px;"></div>

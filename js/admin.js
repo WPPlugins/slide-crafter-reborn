@@ -14,6 +14,7 @@
                 security: slidecrafterreborn_ajax.save_nonce || '',
                 post_id: $('#slide-shortcode').data('post-id') || 0,
                 title: $('#slide-title').val() || '',
+                source_type: $('#source_type').val(),
                 cards: [],
                 custom_css: $('#slide-custom-css').val() || '',
                 transition_speed: $('#transition_speed').val() || '3000',
@@ -107,8 +108,69 @@
                 slidecrafterreborn_log('Card added, new count: ' + (currentCount + 1));
             });
         }
+        var initialPreviewHTML = $('.slidecrafterreborn-slider-preview .swiper-wrapper').html();
+
+        function restartPreviewSwiper() {
+            // Si une instance existe, on la détruit proprement (nettoie les styles inline et clones)
+            if (window.slideCrafterPreviewSwiper && typeof window.slideCrafterPreviewSwiper.destroy === 'function') {
+                window.slideCrafterPreviewSwiper.destroy(true, true);
+            }
+
+            // On réinitialise Swiper avec les réglages actuels du formulaire
+            window.slideCrafterPreviewSwiper = new Swiper('.slidecrafterreborn-slider-preview', {
+                slidesPerView: parseInt($('#slides_per_view').val()) || 2,
+                spaceBetween: parseInt($('#space_between').val()) || 20,
+                loop: $('#loop').is(':checked'),
+                autoplay: $('#autoplay').is(':checked') ? { delay: 3000 } : false,
+                pagination: { el: '.swiper-pagination', clickable: true },
+                navigation: { nextEl: '.swiper-button-next', prevEl: '.swiper-button-prev' },
+            });
+        }
+
+        function toggleSourceFields() {
+            var source = $('#source_type').val();
+            var $wrapper = $('.slidecrafterreborn-slider-preview .swiper-wrapper');
+            var $cardsSection = $('#slidecrafterreborn-cards');
+            var $addButton = $('#add-card').parent();
+
+            if (source === 'woo_featured') {
+                $cardsSection.hide();
+                $addButton.hide();
+
+                $.post(ajaxurl, {
+                    action: 'get_slide_preview_content',
+                    source: source,
+                    nonce: $('#slidecrafterreborn_nonce').val()
+                }, function(response) {
+                    $wrapper.html(response);
+                    restartPreviewSwiper(); // Recalcule tout pour WooCommerce
+                    slidecrafterreborn_log('WooCommerce preview rebuilt');
+                });
+            } else {
+                $cardsSection.show();
+                $addButton.show();
+
+                if (initialPreviewHTML) {
+                    // On réinjecte le HTML propre stocké à la ligne 111
+                    $wrapper.html(initialPreviewHTML);
+                }
+
+                // On attend un micro-délai pour que le DOM soit prêt
+                setTimeout(function() {
+                    restartPreviewSwiper(); // Recalcule tout pour le mode Manuel
+                }, 50);
+
+                slidecrafterreborn_log('Manual preview restored and Swiper rebuilt');
+            }
+        }
         initSaveHandler();
         initCardHandlers();
+        // Écouter le changement de source
+        $(document).on('change', '#source_type', toggleSourceFields);
+
+        // Exécuter au chargement pour l'état initial
+        toggleSourceFields();
+
         $(document).on('click', '.notice-dismiss', function() {
             $(this).closest('.notice').remove();
         });

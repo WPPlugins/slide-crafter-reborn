@@ -80,6 +80,7 @@ function slidecrafterreborn_save_slide() {
         $pagination = isset($_POST['pagination']) ? filter_var(wp_unslash($_POST['pagination']), FILTER_VALIDATE_BOOLEAN) : true;
         $navigation = isset($_POST['navigation']) ? filter_var(wp_unslash($_POST['navigation']), FILTER_VALIDATE_BOOLEAN) : false;
         $autoplay = isset($_POST['autoplay']) ? filter_var(wp_unslash($_POST['autoplay']), FILTER_VALIDATE_BOOLEAN) : true;
+        $source_type = isset($_POST['source_type']) ? sanitize_key(wp_unslash($_POST['source_type'])) : 'manual';
         slidecrafterreborn_log('Received slide data, ID: ' . $post_id . ', title: ' . $title . ', cards count: ' . count($cards) . ', custom_css length: ' . strlen($custom_css) . ', memory usage: ' . memory_get_usage() . ' bytes', 'DEBUG');
         if (!$title) {
             slidecrafterreborn_log('Save failed - Title is required', 'ERROR');
@@ -89,7 +90,7 @@ function slidecrafterreborn_save_slide() {
             slidecrafterreborn_log('Save failed - Maximum 10 cards allowed', 'ERROR');
             wp_send_json_error(['message' => esc_html__('Maximum 10 cards allowed.', 'slide-crafter-reborn')]);
         }
-        if (empty($cards)) {
+        if ($source_type === 'manual' && empty($cards)) {
             slidecrafterreborn_log('Save failed - At least one card is required', 'ERROR');
             wp_send_json_error(['message' => esc_html__('At least one card is required.', 'slide-crafter-reborn')]);
         }
@@ -118,6 +119,7 @@ function slidecrafterreborn_save_slide() {
             'title' => $title,
             'cards' => $cards,
             'settings' => [
+                'source_type'      => $source_type,
                 'transition_speed' => $transition_speed,
                 'animation_type' => $animation_type,
                 'slides_per_view' => $slides_per_view,
