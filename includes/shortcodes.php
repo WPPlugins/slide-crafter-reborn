@@ -5,19 +5,19 @@ function slidecrafterreborn_slide_shortcode($atts) {
     $atts = shortcode_atts(['id' => ''], $atts, 'slidecrafterreborn_slide');
     $post_id = absint($atts['id']);
     if (!$post_id || get_post_type($post_id) !== 'slcr_reborn_slide') {
-        error_log('Slide Crafter Reborn: Invalid or missing slide ID: ' . $post_id);
+        slidecrafterreborn_log('Slide Crafter Reborn: Invalid or missing slide ID: ' . $post_id);
         return '<p>' . esc_html__('Invalid or missing slide ID.', 'slide-crafter-reborn') . '</p>';
     }
 
-    $slide_data = get_option('slidecrafterreborn_slide_' . $post_id);
+    $slide_data = get_post_meta($post_id, '_slidecrafterreborn_data', true);
     if (!$slide_data) {
-        error_log('Slide Crafter Reborn: Slide not found for ID: ' . $post_id);
+        slidecrafterreborn_log('Slide Crafter Reborn: Slide not found for ID: ' . $post_id);
         return '<p>' . esc_html__('Slide not found.', 'slide-crafter-reborn') . '</p>';
     }
 
     $slide = json_decode($slide_data, true);
     if (!$slide || !isset($slide['cards']) || empty($slide['cards'])) {
-        error_log('Slide Crafter Reborn: No cards defined for slide ID ' . $post_id);
+        slidecrafterreborn_log('Slide Crafter Reborn: No cards defined for slide ID ' . $post_id);
         return '<p>' . esc_html__('No cards defined for this slide.', 'slide-crafter-reborn') . '</p>';
     }
 
@@ -43,7 +43,7 @@ function slidecrafterreborn_slide_shortcode($atts) {
         $custom_css_style = '';
     }
 
-    error_log('Slide Crafter Reborn: Rendering slide ID ' . $post_id . ', cards count: ' . count($cards) . ', settings: ' . json_encode($settings));
+    slidecrafterreborn_log('Slide Crafter Reborn: Rendering slide ID ' . $post_id . ', cards count: ' . count($cards) . ', settings: ' . json_encode($settings));
 
     ob_start();
     ?>
@@ -57,7 +57,8 @@ function slidecrafterreborn_slide_shortcode($atts) {
         <div class="swiper-button-prev" style="display:<?php echo esc_attr(($settings['navigation'] ?? false) ? 'block' : 'none'); ?>;"></div>
         <div class="swiper-button-next" style="display:<?php echo esc_attr(($settings['navigation'] ?? false) ? 'block' : 'none'); ?>;"></div>
     </div>
-    <?php echo $custom_css_style; ?>
+    <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+    echo $custom_css_style; ?>
     <style>
         #<?php echo esc_attr($unique_id); ?>.slidecrafterreborn-slider {
             padding:20px;background:#fafafa;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.1);
@@ -66,7 +67,7 @@ function slidecrafterreborn_slide_shortcode($atts) {
             background:gold;
         }
         #<?php echo esc_attr($unique_id); ?> .swiper-slide {
-            width:405px;text-align:center;display:flex;justify-content:center;align-items:center;
+            text-align:center;display:flex;justify-content:center;align-items:center;
         }
         #<?php echo esc_attr($unique_id); ?> .swiper-wrapper {
             display:flex;

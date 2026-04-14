@@ -3,7 +3,7 @@
  * Plugin Name: Slide Crafter Reborn
  * Plugin URI: https://github.com/tlloancy/slide-crafter-reborn
  * Description: Create responsive slider carousels with dynamic cards, real-time preview, and shortcode output.
- * Version: 1.1.1
+ * Version: 1.2.0
  * Author: Thomas Lloancy
  * Author URI: https://github.com/tlloancy
  * License: GPL-2.0-or-later
@@ -22,6 +22,7 @@ if (!function_exists('slidecrafterreborn_log')) {
             $levels = ['ERROR' => 1, 'WARNING' => 2, 'INFO' => 3, 'DEBUG' => 4];
             $min_level = defined('SLIDECRAFTER_LOG_LEVEL') ? SLIDECRAFTER_LOG_LEVEL : 'ERROR';
             if ($levels[$level] <= $levels[$min_level]) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
                 error_log('Slide Crafter Reborn [' . $level . ']: ' . $message);
             }
         }

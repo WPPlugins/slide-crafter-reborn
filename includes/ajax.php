@@ -68,7 +68,9 @@ function slidecrafterreborn_save_slide() {
         $cards = isset($_POST['cards']) ? array_slice(array_filter(array_map(function($card) {
             $card = trim(html_entity_decode($card, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
             return !empty($card) ? slidecrafterreborn_sanitize_card($card) : null;
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
         }, (array)wp_unslash($_POST['cards'])), fn($card) => $card !== null), 0, 10) : [];
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
         $custom_css = isset($_POST['custom_css']) ? slidecrafterreborn_sanitize_css(wp_unslash($_POST['custom_css'])) : '';
         $transition_speed = isset($_POST['transition_speed']) ? absint($_POST['transition_speed']) : 3000;
         $animation_type = isset($_POST['animation_type']) ? sanitize_key($_POST['animation_type']) : 'slide';
@@ -127,13 +129,12 @@ function slidecrafterreborn_save_slide() {
                 'custom_css' => $custom_css,
             ]
         ];
-        $option_name = 'slidecrafterreborn_slide_' . $post_id;
-        $update_result = update_option($option_name, json_encode($slide_data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
-        if ($update_result === false) {
-            slidecrafterreborn_log('Failed to update option ' . $option_name, 'ERROR');
+        $update_result = update_post_meta($post_id, '_slidecrafterreborn_data', json_encode($slide_data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        if ($update_result === false && get_post_meta($post_id, '_slidecrafterreborn_data', true) !== json_encode($slide_data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) {
+            slidecrafterreborn_log('Failed to update post meta for slide ID ' . $post_id, 'ERROR');
             wp_send_json_error(['message' => esc_html__('Failed to save slide content.', 'slide-crafter-reborn')]);
         }
-        slidecrafterreborn_log('Saved slide ID ' . $post_id . ', option_name: ' . $option_name . ', memory usage: ' . memory_get_usage() . ' bytes', 'DEBUG');
+        slidecrafterreborn_log('Saved slide ID ' . $post_id . ' to post meta, memory usage: ' . memory_get_usage() . ' bytes', 'DEBUG');
         wp_send_json_success(['id' => $post_id, 'is_update' => $post_id !== absint($_POST['post_id'])]);
     } catch (Exception $e) {
         slidecrafterreborn_log('Save exception for slide ID ' . $post_id . ': ' . $e->getMessage(), 'ERROR');

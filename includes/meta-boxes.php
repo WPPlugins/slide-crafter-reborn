@@ -23,7 +23,7 @@ add_action('add_meta_boxes', 'slidecrafterreborn_slide_metaboxes');
 
 function slidecrafterreborn_content_callback($post) {
     wp_nonce_field('slidecrafterreborn_settings_nonce', 'slidecrafterreborn_nonce');
-    $slide_data = json_decode(get_option('slidecrafterreborn_slide_' . $post->ID), true) ?: [];
+    $slide_data = json_decode(get_post_meta($post->ID, '_slidecrafterreborn_data', true), true) ?: [];
     $settings = $slide_data['settings'] ?? [
         'animation_type' => 'slide',
         'slides_per_view' => 3,
@@ -79,29 +79,23 @@ function slidecrafterreborn_content_callback($post) {
     <form id="slidecrafterreborn-form" style="background:#fff;padding:15px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.1);">
         <div id="slidecrafterreborn-cards">
     <?php foreach ($cards as $index => $card): ?>
-        <div class="scr-card">
-			
-            <label>
-				<?php
-					// translators: %d = numéro de la card
-					printf(esc_html__('Carte %d', 'slide-crafter-reborn'), esc_html($index + 1)); 
-				?>
-			</label>
-            
-            <textarea name="cards[]"><?php echo $card ? esc_textarea(slidecrafterreborn_unescape_html($card)) : '' ?></textarea>
-            
+        <div class="card-field" style="margin-bottom:20px;padding:10px;border:1px solid #ddd;border-radius:4px;background:#fafafa;">
+            <label for="slide-card-<?php echo absint($index); ?>" style="display:block;color:#333;font-weight:600;margin-bottom:5px;">
+                <?php /* translators: %d is the card index number */ printf(esc_html__('Carte %d HTML', 'slide-crafter-reborn'), absint($index) + 1); ?>
+            </label>
+            <textarea id="slide-card-<?php echo absint($index); ?>" name="cards[]" style="width:100%;height:200px;border:1px solid #ccc;border-radius:4px;padding:10px;font-family:monospace;font-size:14px;resize:vertical;"><?php echo $card ? esc_textarea(slidecrafterreborn_unescape_html($card)) : ''; ?></textarea>
             <?php if ($index > 0): ?>
-                <button type="button" class="button remove-card"><?php esc_html_e('Supprimer', 'slide-crafter-reborn'); ?></button>
+                <button type="button" class="button remove-card" style="margin-top:5px;background:#dc3545;color:#fff;border:none;padding:8px 12px;border-radius:4px;"><?php esc_html_e('Remove Card', 'slide-crafter-reborn'); ?></button>
             <?php endif; ?>
         </div>
     <?php endforeach; ?>
-</div>
+        </div>
         <p><button id="add-card" class="button button-secondary" type="button" style="background:#007bff;color:#fff;border:none;padding:8px 12px;border-radius:4px;"><?php esc_html_e('Add Card', 'slide-crafter-reborn'); ?></button></p>
         <p>
     <label for="slide-custom-css" style="display:block;color:#1e293b;font-weight:600;margin-bottom:10px;font-size:15px;">
         <?php esc_html_e('Custom CSS (Restricted)', 'slide-crafter-reborn'); ?>
     </label>
-    
+
 <textarea id="slide-custom-css" name="slide_custom_css" rows="14"><?php echo esc_textarea(slidecrafterreborn_prettify_css_for_display($custom_css)) ?></textarea>
 
     <small style="display:block;margin-top:8px;color:#64748b;font-size:12.5px;line-height:1.4;">
@@ -142,7 +136,7 @@ function slidecrafterreborn_content_callback($post) {
 }
 
 function slidecrafterreborn_settings_callback($post) {
-    $slide_data = json_decode(get_option('slidecrafterreborn_slide_' . $post->ID), true) ?: [];
+    $slide_data = json_decode(get_post_meta($post->ID, '_slidecrafterreborn_data', true), true) ?: [];
     $settings = $slide_data['settings'] ?? [
         'animation_type' => 'slide',
         'slides_per_view' => 3,
