@@ -9,17 +9,16 @@ function slidecrafterreborn_slide_shortcode($atts) {
         return '<p>' . esc_html__('Invalid or missing slide ID.', 'slide-crafter-reborn') . '</p>';
     }
 
+    // 1. Récupère la meta. WP la désérialise automatiquement en tableau.
     $slide_data = get_post_meta($post_id, '_slidecrafterreborn_data', true);
-    if (!$slide_data) {
-        slidecrafterreborn_log('Slide Crafter Reborn: Slide not found for ID: ' . $post_id);
-        return '<p>' . esc_html__('Slide not found.', 'slide-crafter-reborn') . '</p>';
-    }
 
-    $slide = json_decode($slide_data, true);
-    if (!$slide || !isset($slide['cards']) || empty($slide['cards'])) {
-        slidecrafterreborn_log('Slide Crafter Reborn: No cards defined for slide ID ' . $post_id);
+    // 2. Pas besoin de json_decode ! On vérifie juste si c'est un tableau valide.
+    if (!is_array($slide_data) || (empty($slide_data['cards']) && ($slide_data['settings']['source_type'] ?? 'manual') === 'manual')) {
+        slidecrafterreborn_log('Slide Crafter Reborn: No data or cards defined for slide ID ' . $post_id);
         return '<p>' . esc_html__('No cards defined for this slide.', 'slide-crafter-reborn') . '</p>';
     }
+
+    $slide = $slide_data; // On renomme juste pour garder la cohérence avec la suite de ton code
 
     $settings = $slide['settings'] ?? [];
     $cards = $slide['cards'];

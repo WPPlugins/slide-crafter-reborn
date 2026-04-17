@@ -3,7 +3,7 @@
  * Plugin Name: Slide Crafter Reborn
  * Plugin URI: https://github.com/tlloancy/slide-crafter-reborn
  * Description: Create responsive slider carousels with dynamic cards, real-time preview, and shortcode output.
- * Version: 1.3.0
+ * Version: 1.4.0
  * Author: Thomas Lloancy
  * Author URI: https://github.com/tlloancy
  * License: GPL-2.0-or-later
@@ -45,7 +45,24 @@ function slidecrafterreborn_enqueue_admin_scripts($hook) {
         slidecrafterreborn_log('Not enqueuing scripts for hook: ' . $hook, 'DEBUG');
         return;
     }
-	wp_enqueue_style(
+
+    // 1. SELECT2 (Local)
+    wp_enqueue_style(
+        'slidecrafterreborn-select2',
+        plugin_dir_url(__FILE__) . 'css/select2.min.css',
+        [],
+        '4.0.13'
+    );
+    wp_enqueue_script(
+        'slidecrafterreborn-select2',
+        plugin_dir_url(__FILE__) . 'js/select2.min.js',
+        ['jquery'],
+        '4.0.13',
+        true
+    );
+
+    // 2. STYLES ADMIN
+    wp_enqueue_style(
         'slidecrafterreborn-admin-enhanced',
         plugin_dir_url(__FILE__) . 'css/admin-enhanced.css',
         [],
@@ -53,24 +70,31 @@ function slidecrafterreborn_enqueue_admin_scripts($hook) {
     );
     wp_enqueue_style('slidecrafterreborn-admin', plugin_dir_url(__FILE__) . 'css/admin.css', [], '1.0.0');
     wp_enqueue_style('slidecrafterreborn-swiper', plugin_dir_url(__FILE__) . 'css/swiper-bundle.css', [], '8.4.7');
+
+    // 3. SCRIPTS (Note la dépendance à Select2 pour admin.js)
     wp_enqueue_script('jquery');
     wp_enqueue_script('slidecrafterreborn-swiper', plugin_dir_url(__FILE__) . 'js/swiper-bundle.js', [], '8.4.7', true);
-    wp_enqueue_script('slidecrafterreborn-admin', plugin_dir_url(__FILE__) . 'js/admin.js', ['jquery'], '1.0.0', true);
+
+    // Ajout de la dépendance 'slidecrafterreborn-select2' ici
+    wp_enqueue_script('slidecrafterreborn-admin', plugin_dir_url(__FILE__) . 'js/admin.js', ['jquery', 'slidecrafterreborn-select2'], '1.0.0', true);
+
     wp_enqueue_script('slidecrafterreborn-preview', plugin_dir_url(__FILE__) . 'js/preview.js', ['jquery', 'slidecrafterreborn-swiper'], '1.0.0', true);
+
+    // 4. LOCALIZATION
     wp_localize_script('slidecrafterreborn-admin', 'slidecrafterreborn_ajax', [
-        'ajax_url' => admin_url('admin-ajax.php'),
-        'save_nonce' => wp_create_nonce('slidecrafterreborn_save_slide'),
-        'max_cards' => esc_js(__('Maximum 10 cards allowed.', 'slide-crafter-reborn')),
-		// translators: %d = numéro de la card
-        'card_label' => esc_js(__('Card %d HTML', 'slide-crafter-reborn')),
+        'ajax_url'    => admin_url('admin-ajax.php'),
+        'save_nonce'  => wp_create_nonce('slidecrafterreborn_save_slide'),
+        'preview_nonce' => wp_create_nonce('slidecrafterreborn_preview_nonce'),
+        'max_cards'   => esc_js(__('Maximum 10 cards allowed.', 'slide-crafter-reborn')),
+        /* translators: %d: The card number index. */
+        'card_label'  => esc_js(__('Card %d HTML', 'slide-crafter-reborn')),
         'remove_card' => esc_js(__('Remove Card', 'slide-crafter-reborn')),
-        'no_cards' => esc_js(__('At least one card is required.', 'slide-crafter-reborn')),
-        'saving' => esc_js(__('Saving slide...', 'slide-crafter-reborn')),
-        'updated' => esc_js(__('Slide updated successfully!', 'slide-crafter-reborn')),
-        'created' => esc_js(__('Slide created successfully!', 'slide-crafter-reborn')),
-        'error' => esc_js(__('Error saving slide.', 'slide-crafter-reborn'))
+        'no_cards'    => esc_js(__('At least one card is required.', 'slide-crafter-reborn')),
+        'saving'      => esc_js(__('Saving slide...', 'slide-crafter-reborn')),
+        'updated'     => esc_js(__('Slide updated successfully!', 'slide-crafter-reborn')),
+        'created'     => esc_js(__('Slide created successfully!', 'slide-crafter-reborn')),
+        'error'       => esc_js(__('Error saving slide.', 'slide-crafter-reborn'))
     ]);
-    slidecrafterreborn_log('Enqueued scripts for hook: ' . $hook, 'DEBUG');
 }
 add_action('admin_enqueue_scripts', 'slidecrafterreborn_enqueue_admin_scripts');
 

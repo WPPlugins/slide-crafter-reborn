@@ -4,6 +4,55 @@
             console[level](`Slide Crafter Reborn: ${message}`);
         }
     }
+    function initSelect2($element) {
+        $element.select2({
+            ajax: {
+                url: ajaxurl,
+                dataType: 'json',
+                delay: 250,
+                data: function (params) {
+                    return {
+                        action: 'slidecrafterreborn_search_products',
+                        term: params.term,
+                        security: slidecrafterreborn_ajax.save_nonce
+                    };
+                },
+                processResults: function (data) {
+                    return { results: data.data.map(i => ({ id: i.id, text: i.title, img: i.img, price: i.price })) };
+                }
+            },
+            templateResult: function(item) {
+                if (!item.id) return item.text;
+                return $('<div style="display:flex;align-items:center;gap:8px;"><img src="'+item.img+'" style="width:30px;height:30px;object-fit:cover;border-radius:3px;"><div><div style="font-weight:600;font-size:12px;">'+item.text+'</div><div style="font-size:10px;color:#666;">'+item.price+'</div></div></div>');
+            },
+            minimumInputLength: 2,
+            placeholder: "Rechercher un produit..."
+        }).on('select2:select', function (e) {
+            // AUTO-INSERTION ICI
+            var productId = e.params.data.id;
+            var $cardField = $(this).closest('.card-field');
+            var $textarea = $cardField.find('textarea[name="cards[]"]');
+
+            $.post(ajaxurl, {
+                action: 'slidecrafterreborn_get_product_html',
+                product_id: productId,
+                security: slidecrafterreborn_ajax.save_nonce
+            }, function(response) {
+                if (response.success) {
+                    var currentVal = $textarea.val();
+                    $textarea.val(currentVal + response.data.html).trigger('input');
+                    // Reset le select après insertion
+                    $element.val(null).trigger('change');
+                }
+            });
+        });
+    }
+function slcrNotice(message, type = 'warning') {
+    const $container = $('#notification-container');
+    const $notice = $('<div class="notice notice-' + type + ' is-dismissible" style="margin-top:10px;"><p>' + message + '</p></div>');
+    $container.html($notice);
+    setTimeout(() => { $notice.fadeOut(() => $notice.remove()); }, 4000);
+}
 
     $(document).ready(function() {
         function saveSlide() {
@@ -46,9 +95,9 @@
                 animationType: data.animation_type,
                 custom_css: data.custom_css.substring(0, 50) + (data.custom_css.length > 50 ? '...' : '')
             }));
-            if (!data.cards.length) {
+            if (data.source_type === 'manual' && !data.cards.length) {
                 $notification.html('<div class="notice notice-error is-dismissible"><p>' + (slidecrafterreborn_ajax.no_cards || 'At least one card is required.') + '</p></div>');
-                slidecrafterreborn_log('Save aborted - No cards provided', 'error');
+                slidecrafterreborn_log('Save aborted - No cards provided for manual mode', 'error');
                 return;
             }
             $notification.html('<div class="notice notice-info is-dismissible"><p>' + (slidecrafterreborn_ajax.saving || 'Saving slide...') + '</p></div>');
@@ -81,50 +130,109 @@
             });
         }
         function initCardHandlers() {
-            var $cardsContainer = $('#slidecrafterreborn-cards');
+    var $cardsContainer = $('#slidecrafterreborn-cards');
 
-            $cardsContainer.off('click', '.remove-card').on('click', '.remove-card', function(e) {
-                e.preventDefault();
-                $(this).closest('.card-field').remove();
-                slidecrafterreborn_log('Card removed');
-            });
+    // Délégation d'événement pour la suppression (plus robuste)
+    $cardsContainer.off('click', '.remove-card').on('click', '.remove-card', function(e) {
+        e.preventDefault();
+        const $card = $(this).closest('.card-field');
+        const index = $card.index();
 
-            $('#add-card').off('click').on('click', function(e) {
-                e.preventDefault();
-                var currentCount = $cardsContainer.find('.card-field').length;
+        $card.remove();
 
-                if (currentCount >= 10) {
-                    alert(slidecrafterreborn_ajax.max_cards || 'Maximum 10 cards allowed.');
-                    return;
-                }
+        // Mise à jour visuelle des labels "Card X"
+        $cardsContainer.find('.card-field').each(function(i) {
+            $(this).find('label').first().text('Card ' + (i + 1));
+        });
 
-                var newIndex = currentCount;
-                var html = '<div class="card-field" style="margin-bottom:20px;padding:10px;border:1px solid #ddd;border-radius:4px;background:#fafafa;">' +
-                           '<label for="slide-card-' + newIndex + '" style="display:block;color:#333;font-weight:600;margin-bottom:5px;">' + (slidecrafterreborn_ajax.card_label || 'Card %d HTML').replace('%d', newIndex + 1) + '</label>' +
-                           '<textarea id="slide-card-' + newIndex + '" name="cards[]" style="width:100%;height:200px;border:1px solid #ccc;border-radius:4px;padding:10px;font-family:monospace;font-size:14px;resize:vertical;" placeholder="Enter HTML"></textarea>' +
-                           '<button class="button remove-card" style="margin-top:5px;background:#dc3545;color:#fff;border:none;padding:8px 12px;border-radius:4px;">' + (slidecrafterreborn_ajax.remove_card || 'Remove Card') + '</button>' +
-                           '</div>';
-                $cardsContainer.append(html);
-                slidecrafterreborn_log('Card added, new count: ' + (currentCount + 1));
-            });
+        // Mise à jour de la preview
+        $('.slidecrafterreborn-slider-preview .swiper-wrapper .swiper-slide').eq(index).remove();
+        restartPreviewSwiper();
+    });
+
+    // Ajout d'une carte
+    $('#add-card').off('click').on('click', function(e) {
+        e.preventDefault();
+        var currentCount = $cardsContainer.find('.card-field').length;
+        if (currentCount >= 10) {
+            slcrNotice('Maximum 10 cartes autorisées', 'error');
+            return;
         }
+
+        var newIndex = currentCount;
+        // Template propre : PAS de bouton "Insérer", Select2 s'occupe de l'auto-insertion
+        var html = `
+            <div class="card-field" style="margin-bottom:20px;padding:10px;border:1px solid #ddd;border-radius:4px;background:#fafafa;">
+                <label style="display:block;color:#333;font-weight:600;margin-bottom:5px;">Card ${newIndex + 1}</label>
+                <textarea name="cards[]" style="width:100%;height:200px;border:1px solid #ccc;border-radius:4px;padding:10px;font-family:monospace;font-size:14px;resize:vertical;"></textarea>
+                <div style="margin-top:10px; display:flex; gap:10px; align-items:center;">
+                    <select class="woo-product-search" style="width:300px;"></select>
+                    <button type="button" class="button remove-card" style="background:#dc3545;color:#fff;border:none;padding:8px 12px;border-radius:4px;margin-left:auto;">Supprimer</button>
+                </div>
+            </div>`;
+
+        $cardsContainer.append(html);
+
+        // Initialisation du Select2 sur la nouvelle carte
+        var $newSelect = $cardsContainer.find('.card-field').last().find('.woo-product-search');
+        initSelect2($newSelect);
+
+        // Update Preview
+        $('.slidecrafterreborn-slider-preview .swiper-wrapper').append('<div class="swiper-slide" style="display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;"></div>');
+        restartPreviewSwiper();
+    });
+}
         var initialPreviewHTML = $('.slidecrafterreborn-slider-preview .swiper-wrapper').html();
 
+        function cleanupSwiperMess() {
+            const $wrapper = $('.slidecrafterreborn-slider-preview .swiper-wrapper');
+            const $slides = $wrapper.find('.swiper-slide');
+
+            // 1. Supprimer les éléments fantômes injectés par les effets (Cube, Flip, etc.)
+            $wrapper.find('.swiper-slide-shadow-cube, .swiper-cube-shadow, .swiper-slide-shadow-left, .swiper-slide-shadow-right').remove();
+
+            // 2. Nettoyer les slides de TOUS les styles inline injectés (transform, opacity, width, z-index)
+            // On réapplique uniquement le style minimal nécessaire à l'admin
+            $slides.removeAttr('style').attr('style', 'display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;');
+
+            // 3. Retirer les classes de statut que Swiper oublie parfois de purger
+            $slides.removeClass(function (index, className) {
+                return (className.match(/(^|\s)swiper-slide-\S+/g) || []).join(' ');
+            });
+
+            slidecrafterreborn_log('Swiper mess cleaned up');
+        }
+
         function restartPreviewSwiper() {
-            // Si une instance existe, on la détruit proprement (nettoie les styles inline et clones)
+            // Détruire l'instance existante
             if (window.slideCrafterPreviewSwiper && typeof window.slideCrafterPreviewSwiper.destroy === 'function') {
                 window.slideCrafterPreviewSwiper.destroy(true, true);
             }
 
-            // On réinitialise Swiper avec les réglages actuels du formulaire
-            window.slideCrafterPreviewSwiper = new Swiper('.slidecrafterreborn-slider-preview', {
-                slidesPerView: parseInt($('#slides_per_view').val()) || 2,
-                spaceBetween: parseInt($('#space_between').val()) || 20,
+            // Appeler le nettoyeur avant de reconstruire
+            cleanupSwiperMess();
+
+            const animationType = $('#animation_type').val() || 'slide';
+
+            const config = {
+                effect: animationType,
                 loop: $('#loop').is(':checked'),
-                autoplay: $('#autoplay').is(':checked') ? { delay: 3000 } : false,
+                autoplay: $('#autoplay').is(':checked') ? { delay: parseInt($('#transition_speed').val()) || 3000 } : false,
                 pagination: { el: '.swiper-pagination', clickable: true },
                 navigation: { nextEl: '.swiper-button-next', prevEl: '.swiper-button-prev' },
-            });
+            };
+
+            // Ajustements selon l'effet
+            if (animationType === 'slide') {
+                config.slidesPerView = parseInt($('#slides_per_view').val()) || 2;
+                config.spaceBetween = parseInt($('#space_between').val()) || 20;
+            } else {
+                config.slidesPerView = 1;
+                config.spaceBetween = 0;
+            }
+
+            // Relancer Swiper sur un DOM tout propre
+            window.slideCrafterPreviewSwiper = new Swiper('.slidecrafterreborn-slider-preview', config);
         }
 
         function toggleSourceFields() {
@@ -140,7 +248,7 @@
                 $.post(ajaxurl, {
                     action: 'get_slide_preview_content',
                     source: source,
-                    nonce: $('#slidecrafterreborn_nonce').val()
+                    security_preview: slidecrafterreborn_ajax.preview_nonce
                 }, function(response) {
                     $wrapper.html(response);
                     restartPreviewSwiper(); // Recalcule tout pour WooCommerce
@@ -150,10 +258,24 @@
                 $cardsSection.show();
                 $addButton.show();
 
-                if (initialPreviewHTML) {
+                // --- NOUVELLE LOGIQUE DE RECONSTRUCTION ---
+                    var manualHTML = '';
+                    $('#slidecrafterreborn-cards textarea[name="cards[]"]').each(function() {
+                        var content = $(this).val();
+                        if (content) {
+                            manualHTML += '<div class="swiper-slide" style="display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;">' + content + '</div>';
+                        }
+                    });
+
+                    if (manualHTML) {
+                        $wrapper.html(manualHTML);
+                    } else if (initialPreviewHTML) {
+                        $wrapper.html(initialPreviewHTML);
+                    }
+                //if (initialPreviewHTML) {
                     // On réinjecte le HTML propre stocké à la ligne 111
-                    $wrapper.html(initialPreviewHTML);
-                }
+                //    $wrapper.html(initialPreviewHTML);
+                //}
 
                 // On attend un micro-délai pour que le DOM soit prêt
                 setTimeout(function() {
@@ -165,6 +287,9 @@
         }
         initSaveHandler();
         initCardHandlers();
+        $('.woo-product-search').each(function() {
+            initSelect2($(this));
+        });
         // Écouter le changement de source
         $(document).on('change', '#source_type', toggleSourceFields);
 
@@ -174,5 +299,22 @@
         $(document).on('click', '.notice-dismiss', function() {
             $(this).closest('.notice').remove();
         });
+
+        // Écouteur global intelligent
+        $(document).on('change', '#animation_type, #slides_per_view, #space_between, #loop, #autoplay, #transition_speed', function() {
+            const source = $('#source_type').val();
+
+            slidecrafterreborn_log('Setting changed, updating preview for source: ' + source);
+
+            if (source === 'woo_featured') {
+                // Si on est en mode WooCommerce, on relance la fonction qui fait l'appel AJAX
+                // Cela garantit que les produits restent affichés
+                toggleSourceFields();
+            } else {
+                // Si on est en manuel, on peut juste redémarrer le Swiper
+                restartPreviewSwiper();
+            }
+        });
+
     });
 })(jQuery);

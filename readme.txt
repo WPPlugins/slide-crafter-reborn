@@ -5,7 +5,7 @@ Donate link: https://donorbox.org/wordpress-plugins
 Tags: slider, responsive, parametric, slides
 Requires at least: 5.0
 Tested up to: 6.9
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 Requires PHP: 7.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -33,6 +33,11 @@ Use the settings form in the slide editor to adjust slides per view, spacing, lo
 Yes, the plugin avoids arbitrary code inputs and uses WordPress sanitization functions.
 
 == Changelog ==
+= 1.4.0 =
+* New Feature: Added "Import WooCommerce Product" in Manual Mode. You can now fetch any product to generate a rich HTML card (title, image, price, and link) that remains fully editable.
+* Fixed: Resolved rendering glitches and layout breaks when switching between transition effects (Fade, Cube, Slide) in the real-time preview.
+* Improvement: Cleaned up the product HTML template to ensure consistent image sizing and proper link wrapping.
+
 = 1.3.0 =
 * New Feature: Added WooCommerce integration. You can now pull "Featured Products" automatically.
 * New Feature: Real-time preview switching between manual HTML cards and dynamic products.
