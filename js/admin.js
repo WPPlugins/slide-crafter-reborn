@@ -315,6 +315,26 @@ function slcrNotice(message, type = 'warning') {
                 restartPreviewSwiper();
             }
         });
+		// Gestionnaire de copie du shortcode
+        $(document).on('click', '#copy-shortcode', function(e) {
+            e.preventDefault();
+            var $input = $('#slide-shortcode');
+            var $btn = $(this);
+            
+            if (!$input.val()) return;
+
+            // Copie
+            $input.select();
+            document.execCommand('copy');
+            
+            // Feedback visuel
+            var originalHtml = $btn.html();
+            $btn.html('<span class="dashicons dashicons-yes" style="color:#28a745;"></span>');
+            
+            setTimeout(function() {
+                $btn.html(originalHtml);
+            }, 2000);
+        });
 
     });
 })(jQuery);

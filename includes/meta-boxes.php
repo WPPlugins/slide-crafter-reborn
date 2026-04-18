@@ -207,7 +207,12 @@ function slidecrafterreborn_settings_callback($post) {
         </p>
         <p style="margin:8px 0;">
             <label for="slide-shortcode" style="display:block;color:#333;font-weight:600;margin-bottom:5px;"><?php esc_html_e('Shortcode', 'slide-crafter-reborn'); ?></label>
-            <input type="text" id="slide-shortcode" value="<?php echo $post->ID ? esc_attr('[slidecrafterreborn_slide id="' . $post->ID . '"]') : ''; ?>" data-post-id="<?php echo esc_attr($post->ID); ?>" readonly style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;background:#f5f5f5;color:#333;" />
+            <div style="display:flex; gap:5px; align-items: stretch;">
+                <input type="text" id="slide-shortcode" value="<?php echo $post->ID ? esc_attr('[slidecrafterreborn_slide id="' . $post->ID . '"]') : ''; ?>" data-post-id="<?php echo esc_attr($post->ID); ?>" readonly style="flex-grow:1; padding:8px; border:1px solid #ccc; border-radius:4px; background:#f5f5f5; color:#333; margin:0;" />
+                <button type="button" id="copy-shortcode" class="button" title="<?php esc_attr_e('Copy to clipboard', 'slide-crafter-reborn'); ?>" style="display:flex; align-items:center; justify-content:center; padding: 0 10px;">
+                    <span class="dashicons dashicons-admin-page"></span>
+                </button>
+            </div>
         </p>
         <p style="margin:8px 0;">
             <button id="save-slide" class="button button-primary" style="background:#28a745;border:none;padding:10px 20px;border-radius:4px;color:#fff;font-weight:600;"><?php esc_html_e('Save Slide', 'slide-crafter-reborn'); ?></button>
