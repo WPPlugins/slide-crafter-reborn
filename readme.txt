@@ -5,7 +5,7 @@ Donate link: https://donorbox.org/wordpress-plugins
 Tags: slider, responsive, parametric, slides
 Requires at least: 5.0
 Tested up to: 6.9
-Stable tag: 1.4.1
+Stable tag: 1.4.2
 Requires PHP: 7.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -33,6 +33,9 @@ Use the settings form in the slide editor to adjust slides per view, spacing, lo
 Yes, the plugin avoids arbitrary code inputs and uses WordPress sanitization functions.
 
 == Changelog ==
+= 1.4.2 =
+* Fix: Replaced obsolete copy clipboard API that is not compatible with Brave Browser
+
 = 1.4.1 =
 * New: Added a copy button to easily copy the shortcode
 
