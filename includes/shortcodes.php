@@ -64,13 +64,9 @@ function slidecrafterreborn_slide_shortcode($atts) {
                 }
 
                 while ($loop->have_posts()) : $loop->the_post();
-                    global $product;
-                    $final_cards[] = '<div class="scr-product-card">' .
-                        get_the_post_thumbnail(get_the_ID(), 'medium') .
-                        '<h4>' . get_the_title() . '</h4>' .
-                        '<span class="price">' . $product->get_price_html() . '</span>' .
-                        '</div>';
-                endwhile;
+					// On utilise la MEME fonction que dans le metabox pour l'identité visuelle
+					$final_cards[] = slidecrafterreborn_render_product_preview_card(get_the_ID());
+				endwhile;
                 wp_reset_postdata();
             } else {
                 $final_cards = $cards;

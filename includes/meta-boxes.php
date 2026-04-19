@@ -21,6 +21,27 @@ function slidecrafterreborn_slide_metaboxes() {
 }
 add_action('add_meta_boxes', 'slidecrafterreborn_slide_metaboxes');
 
+/**
+ * Génère le rendu HTML riche d'un produit pour la preview
+ */
+function slidecrafterreborn_render_product_preview_card($post_id) {
+    $product = wc_get_product($post_id);
+    if (!$product) return '';
+
+    $thumb = get_the_post_thumbnail_url($post_id, 'medium') ?: wc_placeholder_img_src();
+    $title = get_the_title($post_id);
+    $price = $product->get_price_html();
+
+    // On utilise le même style que tes cartes manuelles pour la cohérence
+    $html = '<div class="product-card-preview" style="text-align:center; width:100%; background:#fff; border:1px solid #ddd; padding:10px; border-radius:4px;">';
+    $html .= '  <img src="' . esc_url($thumb) . '" style="max-width:100%; height:auto; margin-bottom:8px; border-radius:2px;">';
+    $html .= '  <h4 style="margin:5px 0; font-size:14px; color:#333;">' . esc_html($title) . '</h4>';
+    $html .= '  <div class="price" style="font-weight:bold; color:#d4af37;">' . $price . '</div>';
+    $html .= '</div>';
+
+    return $html;
+}
+
 function slidecrafterreborn_content_callback($post) {
     wp_nonce_field('slidecrafterreborn_save_slide', 'slidecrafterreborn_nonce');
     wp_nonce_field('slidecrafterreborn_preview_nonce', 'security_preview');
@@ -60,9 +81,11 @@ function slidecrafterreborn_content_callback($post) {
                         $query = new WP_Query($args);
                     }
                     while ($query->have_posts()) : $query->the_post();
-                        $preview_cards[] = '<div style="text-align:center;">📦 ' . get_the_title() . '</div>';
-                    endwhile;
-                    wp_reset_postdata();
+						// Appel de la fonction commune
+						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Contenu sécurisé dans la fonction de rendu
+						$preview_cards[] = slidecrafterreborn_render_product_preview_card(get_the_id());
+					endwhile;
+					wp_reset_postdata();
                 } else { $preview_cards = $cards; }
 
                 foreach ($preview_cards as $card_content): ?>
@@ -270,9 +293,13 @@ add_action('wp_ajax_get_slide_preview_content', function() {
             $query = new WP_Query($args);
         }
         while ($query->have_posts()) : $query->the_post();
-            echo '<div class="swiper-slide" style="display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;">📦 ' . esc_html(get_the_title()) . '</div>';
-        endwhile;
-        wp_reset_postdata();
+			echo '<div class="swiper-slide" style="display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;">';
+			// Appel de la même fonction commune
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Contenu sécurisé dans la fonction de rendu
+			echo slidecrafterreborn_render_product_preview_card(get_the_id());
+			echo '</div>';
+		endwhile;
+		wp_reset_postdata();
     }
     wp_die();
 });
