@@ -140,7 +140,7 @@ add_action('wp_ajax_slidecrafterreborn_save_slide', function() {
 add_action('wp_ajax_slidecrafterreborn_search_products', function() {
     check_ajax_referer( 'slidecrafterreborn_save_slide', 'security' );
 
-    $term = isset($_POST['term']) ? sanitize_text_field(wp_unslash($_POST['term'])) : '';
+    $term = isset($_REQUEST['term']) ? sanitize_text_field(wp_unslash($_REQUEST['term'])) : '';
     $products = wc_get_products(['status' => 'publish', 'limit' => 10, 's' => $term]);
     $results = [];
 

@@ -5,7 +5,7 @@ Donate link: https://donorbox.org/wordpress-plugins
 Tags: slider, responsive, parametric, slides
 Requires at least: 5.0
 Tested up to: 6.9
-Stable tag: 1.4.3
+Stable tag: 1.4.4
 Requires PHP: 7.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -33,6 +33,11 @@ Use the settings form in the slide editor to adjust slides per view, spacing, lo
 Yes, the plugin avoids arbitrary code inputs and uses WordPress sanitization functions.
 
 == Changelog ==
+= 1.4.4 =
+April 29, 2026:
+* Fix: Corrected AJAX product search filtering. The search term is now properly captured using $_REQUEST, ensuring results match the user's input (e.g., searching for "honey" no longer returns "carrots").
+* Improvement: JavaScript Localization. Placeholders and messages are now dynamically handled via wp_localize_script for full translation support.
+
 = 1.4.3 =
 April 26:
 * Fix: Woo Features on preview and shortcode are now correctly synchronized.

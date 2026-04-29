@@ -26,7 +26,7 @@
                 return $('<div style="display:flex;align-items:center;gap:8px;"><img src="'+item.img+'" style="width:30px;height:30px;object-fit:cover;border-radius:3px;"><div><div style="font-weight:600;font-size:12px;">'+item.text+'</div><div style="font-size:10px;color:#666;">'+item.price+'</div></div></div>');
             },
             minimumInputLength: 2,
-            placeholder: "Rechercher un produit..."
+            placeholder: slidecrafterreborn_ajax.search_placeholder
         }).on('select2:select', function (e) {
             // AUTO-INSERTION ICI
             var productId = e.params.data.id;
@@ -155,7 +155,7 @@ function slcrNotice(message, type = 'warning') {
         e.preventDefault();
         var currentCount = $cardsContainer.find('.card-field').length;
         if (currentCount >= 10) {
-            slcrNotice('Maximum 10 cartes autorisées', 'error');
+            slcrNotice(slidecrafterreborn_ajax.max_cards, 'error');
             return;
         }
 
@@ -167,7 +167,7 @@ function slcrNotice(message, type = 'warning') {
                 <textarea name="cards[]" style="width:100%;height:200px;border:1px solid #ccc;border-radius:4px;padding:10px;font-family:monospace;font-size:14px;resize:vertical;"></textarea>
                 <div style="margin-top:10px; display:flex; gap:10px; align-items:center;">
                     <select class="woo-product-search" style="width:300px;"></select>
-                    <button type="button" class="button remove-card" style="background:#dc3545;color:#fff;border:none;padding:8px 12px;border-radius:4px;margin-left:auto;">Supprimer</button>
+                    <button type="button" class="button remove-card" style="background:#dc3545;color:#fff;border:none;padding:8px 12px;border-radius:4px;margin-left:auto;">${slidecrafterreborn_ajax.remove_label}</button>
                 </div>
             </div>`;
 
