@@ -88,18 +88,27 @@ add_action('wp_ajax_slidecrafterreborn_save_slide', function() {
         }, $limited_cards );
     }
 
+    $valid_orderby = ['date', 'modified', 'title', 'rand'];
+    $raw_orderby   = isset($_POST['wp_posts_orderby']) ? sanitize_key(wp_unslash($_POST['wp_posts_orderby'])) : 'date';
+    $raw_order     = isset($_POST['wp_posts_order']) ? strtoupper(sanitize_key(wp_unslash($_POST['wp_posts_order']))) : 'DESC';
+
     // Paramètres (Settings)
     $settings = [
-        'source_type'      => isset($_POST['source_type']) ? sanitize_key(wp_unslash($_POST['source_type'])) : 'manual',
-        'transition_speed' => isset($_POST['transition_speed']) ? absint(wp_unslash($_POST['transition_speed'])) : 3000,
-        'animation_type'   => isset($_POST['animation_type']) ? sanitize_key(wp_unslash($_POST['animation_type'])) : 'slide',
-        'slides_per_view'  => isset($_POST['slides_per_view']) ? absint(wp_unslash($_POST['slides_per_view'])) : 2,
-        'space_between'    => isset($_POST['space_between']) ? absint(wp_unslash($_POST['space_between'])) : 20,
-        'loop'             => isset($_POST['loop']) ? filter_var(wp_unslash($_POST['loop']), FILTER_VALIDATE_BOOLEAN) : false,
-        'pagination'       => isset($_POST['pagination']) ? filter_var(wp_unslash($_POST['pagination']), FILTER_VALIDATE_BOOLEAN) : false,
-        'navigation'       => isset($_POST['navigation']) ? filter_var(wp_unslash($_POST['navigation']), FILTER_VALIDATE_BOOLEAN) : false,
-        'autoplay'         => isset($_POST['autoplay']) ? filter_var(wp_unslash($_POST['autoplay']), FILTER_VALIDATE_BOOLEAN) : false,
-        'custom_css'       => isset($_POST['custom_css']) ? wp_strip_all_tags(wp_unslash($_POST['custom_css'])) : '',
+        'source_type'       => isset($_POST['source_type']) ? sanitize_key(wp_unslash($_POST['source_type'])) : 'manual',
+        'transition_speed'  => isset($_POST['transition_speed']) ? absint(wp_unslash($_POST['transition_speed'])) : 3000,
+        'animation_type'    => isset($_POST['animation_type']) ? sanitize_key(wp_unslash($_POST['animation_type'])) : 'slide',
+        'slides_per_view'   => isset($_POST['slides_per_view']) ? absint(wp_unslash($_POST['slides_per_view'])) : 2,
+        'space_between'     => isset($_POST['space_between']) ? absint(wp_unslash($_POST['space_between'])) : 20,
+        'loop'              => isset($_POST['loop']) ? filter_var(wp_unslash($_POST['loop']), FILTER_VALIDATE_BOOLEAN) : false,
+        'pagination'        => isset($_POST['pagination']) ? filter_var(wp_unslash($_POST['pagination']), FILTER_VALIDATE_BOOLEAN) : false,
+        'navigation'        => isset($_POST['navigation']) ? filter_var(wp_unslash($_POST['navigation']), FILTER_VALIDATE_BOOLEAN) : false,
+        'autoplay'          => isset($_POST['autoplay']) ? filter_var(wp_unslash($_POST['autoplay']), FILTER_VALIDATE_BOOLEAN) : false,
+        'custom_css'        => isset($_POST['custom_css']) ? wp_strip_all_tags(wp_unslash($_POST['custom_css'])) : '',
+        'wp_post_type'      => isset($_POST['wp_post_type']) ? sanitize_key(wp_unslash($_POST['wp_post_type'])) : 'post',
+        'wp_posts_count'    => isset($_POST['wp_posts_count']) ? min(absint(wp_unslash($_POST['wp_posts_count'])), 10) : 5,
+        'wp_posts_orderby'  => in_array($raw_orderby, $valid_orderby, true) ? $raw_orderby : 'date',
+        'wp_posts_order'    => $raw_order === 'ASC' ? 'ASC' : 'DESC',
+        'wp_posts_category' => isset($_POST['wp_posts_category']) ? sanitize_text_field(wp_unslash($_POST['wp_posts_category'])) : '',
     ];
 
     // 3. Préparation des données du Post

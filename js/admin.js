@@ -62,7 +62,7 @@ function slcrNotice(message, type = 'warning') {
                 action: 'slidecrafterreborn_save_slide',
                 security: slidecrafterreborn_ajax.save_nonce || '',
                 post_id: $('#slide-shortcode').data('post-id') || 0,
-                title: $('#slide-title').val() || '',
+                title: $('#title').val() || '',
                 source_type: $('#source_type').val(),
                 cards: [],
                 custom_css: $('#slide-custom-css').val() || '',
@@ -73,7 +73,12 @@ function slcrNotice(message, type = 'warning') {
                 loop: $('#loop').is(':checked'),
                 pagination: $('#pagination').is(':checked'),
                 navigation: $('#navigation').is(':checked'),
-                autoplay: $('#autoplay').is(':checked')
+                autoplay: $('#autoplay').is(':checked'),
+                wp_post_type: $('#wp_post_type').val() || 'post',
+                wp_posts_count: $('#wp_posts_count').val() || '5',
+                wp_posts_orderby: $('#wp_posts_orderby').val() || 'date',
+                wp_posts_order: $('#wp_posts_order').val() || 'DESC',
+                wp_posts_category: $('#wp_posts_category').val() || ''
             };
             var $cardTextareas = $('#slidecrafterreborn-cards textarea[name="cards[]"]');
             slidecrafterreborn_log('Found ' + $cardTextareas.length + ' card textareas in #slidecrafterreborn-cards');
@@ -109,6 +114,7 @@ function slcrNotice(message, type = 'warning') {
                     if (response.success) {
                         $('#slide-shortcode').val('[slidecrafterreborn_slide id="' + response.data.id + '"]').data('post-id', response.data.id);
                         $notification.html('<div class="notice notice-success is-dismissible"><p>' + (response.data.is_update ? (slidecrafterreborn_ajax.updated || 'Slide updated successfully!') : (slidecrafterreborn_ajax.created || 'Slide created successfully!')) + '</p></div>');
+                        $(window).off('beforeunload');
                         slidecrafterreborn_log('Save successful, slide ID: ' + response.data.id);
                     } else {
                         $notification.html('<div class="notice notice-error is-dismissible"><p>' + (response.data.message || 'Unknown error occurred.') + '</p></div>');
@@ -235,51 +241,60 @@ function slcrNotice(message, type = 'warning') {
             window.slideCrafterPreviewSwiper = new Swiper('.slidecrafterreborn-slider-preview', config);
         }
 
+        function fetchDynamicPreview(source) {
+            var $wrapper = $('.slidecrafterreborn-slider-preview .swiper-wrapper');
+            var postData = {
+                action: 'get_slide_preview_content',
+                source: source,
+                security_preview: slidecrafterreborn_ajax.preview_nonce
+            };
+            if (source === 'wp_posts') {
+                postData.wp_post_type     = $('#wp_post_type').val() || 'post';
+                postData.wp_posts_count   = $('#wp_posts_count').val() || '5';
+                postData.wp_posts_orderby = $('#wp_posts_orderby').val() || 'date';
+                postData.wp_posts_order   = $('#wp_posts_order').val() || 'DESC';
+                postData.wp_posts_category = $('#wp_posts_category').val() || '';
+            }
+            $.post(ajaxurl, postData, function(response) {
+                $wrapper.html(response);
+                restartPreviewSwiper();
+                slidecrafterreborn_log(source + ' preview rebuilt');
+            });
+        }
+
         function toggleSourceFields() {
             var source = $('#source_type').val();
             var $wrapper = $('.slidecrafterreborn-slider-preview .swiper-wrapper');
             var $cardsSection = $('#slidecrafterreborn-cards');
             var $addButton = $('#add-card').parent();
+            var $wpPostsSettings = $('#wp-posts-source-settings');
 
-            if (source === 'woo_featured') {
+            if (source === 'woo_featured' || source === 'wp_posts') {
                 $cardsSection.hide();
                 $addButton.hide();
-
-                $.post(ajaxurl, {
-                    action: 'get_slide_preview_content',
-                    source: source,
-                    security_preview: slidecrafterreborn_ajax.preview_nonce
-                }, function(response) {
-                    $wrapper.html(response);
-                    restartPreviewSwiper(); // Recalcule tout pour WooCommerce
-                    slidecrafterreborn_log('WooCommerce preview rebuilt');
-                });
+                $wpPostsSettings.toggle(source === 'wp_posts');
+                fetchDynamicPreview(source);
             } else {
                 $cardsSection.show();
                 $addButton.show();
+                $wpPostsSettings.hide();
 
-                // --- NOUVELLE LOGIQUE DE RECONSTRUCTION ---
-                    var manualHTML = '';
-                    $('#slidecrafterreborn-cards textarea[name="cards[]"]').each(function() {
-                        var content = $(this).val();
-                        if (content) {
-                            manualHTML += '<div class="swiper-slide" style="display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;">' + content + '</div>';
-                        }
-                    });
-
-                    if (manualHTML) {
-                        $wrapper.html(manualHTML);
-                    } else if (initialPreviewHTML) {
-                        $wrapper.html(initialPreviewHTML);
+                var manualHTML = '';
+                $('#slidecrafterreborn-cards textarea[name="cards[]"]').each(function() {
+                    var content = $(this).val();
+                    if (content) {
+                        manualHTML += '<div class="swiper-slide" style="display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;">' + content + '</div>';
                     }
-                //if (initialPreviewHTML) {
-                    // On réinjecte le HTML propre stocké à la ligne 111
-                //    $wrapper.html(initialPreviewHTML);
-                //}
+                });
 
-                // On attend un micro-délai pour que le DOM soit prêt
+                if (manualHTML) {
+                    $wrapper.html(manualHTML);
+                } else if (initialPreviewHTML) {
+                    $wrapper.html(initialPreviewHTML);
+                }
+
                 setTimeout(function() {
-                    restartPreviewSwiper(); // Recalcule tout pour le mode Manuel
+                    restartPreviewSwiper();
                 }, 50);
 
                 slidecrafterreborn_log('Manual preview restored and Swiper rebuilt');
@@ -290,30 +305,37 @@ function slcrNotice(message, type = 'warning') {
         $('.woo-product-search').each(function() {
             initSelect2($(this));
         });
-        // Écouter le changement de source
         $(document).on('change', '#source_type', toggleSourceFields);
 
-        // Exécuter au chargement pour l'état initial
         toggleSourceFields();
 
         $(document).on('click', '.notice-dismiss', function() {
             $(this).closest('.notice').remove();
         });
 
-        // Écouteur global intelligent
         $(document).on('change', '#animation_type, #slides_per_view, #space_between, #loop, #autoplay, #transition_speed', function() {
             const source = $('#source_type').val();
-
             slidecrafterreborn_log('Setting changed, updating preview for source: ' + source);
-
-            if (source === 'woo_featured') {
-                // Si on est en mode WooCommerce, on relance la fonction qui fait l'appel AJAX
-                // Cela garantit que les produits restent affichés
+            if (source === 'woo_featured' || source === 'wp_posts') {
                 toggleSourceFields();
             } else {
-                // Si on est en manuel, on peut juste redémarrer le Swiper
                 restartPreviewSwiper();
             }
+        });
+
+        // Mise à jour du preview quand les réglages posts changent
+        $(document).on('change input', '#wp_post_type, #wp_posts_count, #wp_posts_orderby, #wp_posts_order, #wp_posts_category', function() {
+            if ($('#source_type').val() === 'wp_posts') {
+                clearTimeout(window.slcrPostsDebounce);
+                window.slcrPostsDebounce = setTimeout(function() {
+                    fetchDynamicPreview('wp_posts');
+                }, 400);
+            }
+        });
+
+        // Visibilité du champ catégorie selon le post type sélectionné
+        $(document).on('change', '#wp_post_type', function() {
+            $('#wp-posts-category-field').toggle($(this).val() === 'post');
         });
 		// Gestionnaire de copie du shortcode
         $(document).on('click', '#copy-shortcode', function(e) {

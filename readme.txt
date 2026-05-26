@@ -2,10 +2,10 @@
 
 Contributors: tlloancy
 Donate link: https://donorbox.org/wordpress-plugins
-Tags: slider, responsive, parametric, slides
+Tags: slider, carousel, responsive, posts, dynamic
 Requires at least: 5.0
-Tested up to: 6.9
-Stable tag: 1.4.4
+Tested up to: 7.0
+Stable tag: 1.5.0
 Requires PHP: 7.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -14,9 +14,11 @@ Create responsive sliders with a secure, customizable interface.
 
 == Description ==
 **Slide Crafter Reborn** allows you to create and manage responsive sliders using a custom post type. Features include:
+- **WordPress Posts Source**: Pull any public post type (posts, pages, custom types) into a fully dynamic slider — content updates automatically as you publish. Filter by category, choose ordering, and set the post count. No HTML required.
 - **Parametric Customization**: Configure slides per view, spacing, loop, pagination, navigation, autoplay, speed, animation type, and custom CSS.
 - **Responsive Sliders**: Powered by Swiper, ensuring compatibility across devices.
 - **Dynamic Cards**: Add up to 10 cards with a user-friendly repeater interface.
+- **WooCommerce Integration**: Automatically pull featured products into a slider.
 - **Easy Integration**: Use the `[slidecrafterreborn_slide id="X"]` shortcode, displayed in the admin list.
 - **User-Friendly**: Immediate slide ID display, real-time preview, and clear save/update feedback.
 
@@ -33,6 +35,16 @@ Use the settings form in the slide editor to adjust slides per view, spacing, lo
 Yes, the plugin avoids arbitrary code inputs and uses WordPress sanitization functions.
 
 == Changelog ==
+= 1.5.0 =
+May 26, 2026 — WordPress 7.0 release:
+* New Feature: **WordPress Posts as a dynamic source**. Any public post type (posts, pages, custom post types) can now feed a slider automatically. Configure post type, number of posts, ordering (date, title, random, recently modified), and optionally filter by category. The slider updates itself as you publish — zero HTML required.
+* The Data Source selector now includes "WordPress Posts (dynamic)" alongside Manual and WooCommerce modes.
+* Admin: new settings panel for post source (post type, count, order, category) with live preview that refreshes as you change options.
+* Fix: Removed the redundant "Slide Title" sidebar field. The native WordPress title field is now the single source of truth; the AJAX save reads from it directly.
+* Fix: Leaving the edit page after a successful AJAX save no longer triggers the "changes may not be saved" browser alert.
+* Tags updated to reflect the new dynamic posts capability.
+* Tested up to: WordPress 7.0.
+
 = 1.4.4 =
 April 29, 2026:
 * Fix: Corrected AJAX product search filtering. The search term is now properly captured using $_REQUEST, ensuring results match the user's input (e.g., searching for "honey" no longer returns "carrots").

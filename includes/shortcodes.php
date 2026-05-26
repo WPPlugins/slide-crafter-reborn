@@ -53,21 +53,42 @@ function slidecrafterreborn_slide_shortcode($atts) {
             $final_cards = [];
 
             if ($source_type === 'woo_featured' && class_exists('WooCommerce')) {
-                // 1. Tenter les produits phares
                 $args = ['post_type' => 'product', 'posts_per_page' => 10, 'tax_query' => [['taxonomy' => 'product_visibility', 'field' => 'name', 'terms' => 'featured']]];
                 $loop = new WP_Query($args);
 
-                // 2. Fallback si vide : prendre les 10 derniers produits
                 if (!$loop->have_posts()) {
                     $args = ['post_type' => 'product', 'posts_per_page' => 10, 'orderby' => 'date', 'order' => 'DESC'];
                     $loop = new WP_Query($args);
                 }
 
                 while ($loop->have_posts()) : $loop->the_post();
-					// On utilise la MEME fonction que dans le metabox pour l'identité visuelle
-					$final_cards[] = slidecrafterreborn_render_product_preview_card(get_the_ID());
-				endwhile;
+                    $final_cards[] = slidecrafterreborn_render_product_preview_card(get_the_ID());
+                endwhile;
                 wp_reset_postdata();
+
+            } elseif ($source_type === 'wp_posts') {
+                $valid_orderby = ['date', 'modified', 'title', 'rand'];
+                $wp_post_type  = $settings['wp_post_type'] ?? 'post';
+                $public_types  = array_keys(get_post_types(['public' => true]));
+                if (!in_array($wp_post_type, $public_types, true)) {
+                    $wp_post_type = 'post';
+                }
+                $args = [
+                    'post_type'      => $wp_post_type,
+                    'posts_per_page' => min(absint($settings['wp_posts_count'] ?? 5), 10),
+                    'orderby'        => in_array($settings['wp_posts_orderby'] ?? 'date', $valid_orderby, true) ? $settings['wp_posts_orderby'] : 'date',
+                    'order'          => ($settings['wp_posts_order'] ?? 'DESC') === 'ASC' ? 'ASC' : 'DESC',
+                    'post_status'    => 'publish',
+                ];
+                if (!empty($settings['wp_posts_category']) && $wp_post_type === 'post') {
+                    $args['category_name'] = sanitize_text_field($settings['wp_posts_category']);
+                }
+                $loop = new WP_Query($args);
+                while ($loop->have_posts()) : $loop->the_post();
+                    $final_cards[] = slidecrafterreborn_render_post_preview_card(get_the_ID());
+                endwhile;
+                wp_reset_postdata();
+
             } else {
                 $final_cards = $cards;
             }

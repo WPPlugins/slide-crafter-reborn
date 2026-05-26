@@ -1,6 +1,33 @@
 <?php
 if (!defined('ABSPATH')) exit;
 
+function slidecrafterreborn_render_post_preview_card($post_id) {
+    $title     = get_the_title($post_id);
+    $permalink = get_permalink($post_id);
+    $thumb     = get_the_post_thumbnail_url($post_id, 'medium');
+    $excerpt   = get_the_excerpt($post_id);
+    if (strlen($excerpt) > 120) {
+        $excerpt = substr($excerpt, 0, 117) . '...';
+    }
+
+    $img_html = $thumb
+        ? '<img src="' . esc_url($thumb) . '" style="width:100%;height:150px;object-fit:cover;display:block;border-radius:4px 4px 0 0;">'
+        : '<div style="width:100%;height:80px;background:#e2e8f0;display:flex;align-items:center;justify-content:center;border-radius:4px 4px 0 0;"><span style="color:#94a3b8;font-size:12px;">' . esc_html__('No image', 'slide-crafter-reborn') . '</span></div>';
+
+    $html  = '<div style="text-align:left;width:100%;background:#fff;border:1px solid #e2e8f0;border-radius:6px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08);">';
+    $html .= '<a href="' . esc_url($permalink) . '" target="_blank" style="text-decoration:none;color:inherit;display:block;">';
+    $html .= $img_html;
+    $html .= '<div style="padding:10px;">';
+    $html .= '<h4 style="margin:0 0 6px;font-size:13px;font-weight:700;color:#1e293b;line-height:1.4;">' . esc_html($title) . '</h4>';
+    if ($excerpt) {
+        $html .= '<p style="margin:0 0 8px;font-size:11px;color:#64748b;line-height:1.5;">' . esc_html($excerpt) . '</p>';
+    }
+    $html .= '<span style="display:inline-block;background:#0073aa;color:#fff;padding:3px 9px;border-radius:3px;font-size:11px;font-weight:600;">' . esc_html__('Read More', 'slide-crafter-reborn') . '</span>';
+    $html .= '</div></a></div>';
+
+    return $html;
+}
+
 function slidecrafterreborn_slide_metaboxes() {
     add_meta_box(
         'slidecrafterreborn_content',
@@ -43,7 +70,6 @@ function slidecrafterreborn_render_product_preview_card($post_id) {
 }
 
 function slidecrafterreborn_content_callback($post) {
-    wp_nonce_field('slidecrafterreborn_save_slide', 'slidecrafterreborn_nonce');
     wp_nonce_field('slidecrafterreborn_preview_nonce', 'security_preview');
     $slide_data = get_post_meta($post->ID, '_slidecrafterreborn_data', true) ?: [];
     $settings = $slide_data['settings'] ?? [
@@ -81,11 +107,36 @@ function slidecrafterreborn_content_callback($post) {
                         $query = new WP_Query($args);
                     }
                     while ($query->have_posts()) : $query->the_post();
-						// Appel de la fonction commune
-						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Contenu sécurisé dans la fonction de rendu
-						$preview_cards[] = slidecrafterreborn_render_product_preview_card(get_the_id());
-					endwhile;
+					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Contenu sécurisé dans la fonction de rendu
+					$preview_cards[] = slidecrafterreborn_render_product_preview_card(get_the_id());
+				endwhile;
 					wp_reset_postdata();
+                } elseif ($source_type === 'wp_posts') {
+                    $wp_post_type = $settings['wp_post_type'] ?? 'post';
+                    $public_types = array_keys(get_post_types(['public' => true]));
+                    if (!in_array($wp_post_type, $public_types, true)) {
+                        $wp_post_type = 'post';
+                    }
+                    $valid_orderby = ['date', 'modified', 'title', 'rand'];
+                    $q_args = [
+                        'post_type'      => $wp_post_type,
+                        'posts_per_page' => min(absint($settings['wp_posts_count'] ?? 5), 10),
+                        'orderby'        => in_array($settings['wp_posts_orderby'] ?? 'date', $valid_orderby, true) ? $settings['wp_posts_orderby'] : 'date',
+                        'order'          => ($settings['wp_posts_order'] ?? 'DESC') === 'ASC' ? 'ASC' : 'DESC',
+                        'post_status'    => 'publish',
+                    ];
+                    if (!empty($settings['wp_posts_category']) && $wp_post_type === 'post') {
+                        $q_args['category_name'] = sanitize_text_field($settings['wp_posts_category']);
+                    }
+                    $query = new WP_Query($q_args);
+                    while ($query->have_posts()) : $query->the_post();
+                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                        $preview_cards[] = slidecrafterreborn_render_post_preview_card(get_the_id());
+                    endwhile;
+                    wp_reset_postdata();
+                    if (empty($preview_cards)) {
+                        $preview_cards = ['<p style="color:#64748b;font-size:13px;padding:10px;">' . esc_html__('No posts found.', 'slide-crafter-reborn') . '</p>'];
+                    }
                 } else { $preview_cards = $cards; }
 
                 foreach ($preview_cards as $card_content): ?>
@@ -167,14 +218,19 @@ function slidecrafterreborn_settings_callback($post) {
         'transition_speed' => 3000,
         'custom_css' => ''
     ];
-    $transition_speed = $settings['transition_speed'] ?? 3000;
-    $animation_type = $settings['animation_type'] ?? 'slide';
-    $slides_per_view = $settings['slides_per_view'] ?? 3;
-    $space_between = $settings['space_between'] ?? 20;
-    $loop = $settings['loop'] ?? true;
-    $pagination = $settings['pagination'] ?? true;
-    $navigation = $settings['navigation'] ?? false;
-    $autoplay = $settings['autoplay'] ?? false;
+    $transition_speed   = $settings['transition_speed'] ?? 3000;
+    $animation_type     = $settings['animation_type'] ?? 'slide';
+    $slides_per_view    = $settings['slides_per_view'] ?? 3;
+    $space_between      = $settings['space_between'] ?? 20;
+    $loop               = $settings['loop'] ?? true;
+    $pagination         = $settings['pagination'] ?? true;
+    $navigation         = $settings['navigation'] ?? false;
+    $autoplay           = $settings['autoplay'] ?? false;
+    $wp_post_type       = $settings['wp_post_type'] ?? 'post';
+    $wp_posts_count     = min(absint($settings['wp_posts_count'] ?? 5), 10);
+    $wp_posts_orderby   = $settings['wp_posts_orderby'] ?? 'date';
+    $wp_posts_order     = $settings['wp_posts_order'] ?? 'DESC';
+    $wp_posts_category  = $settings['wp_posts_category'] ?? '';
     slidecrafterreborn_log('Rendering settings callback for slide ID ' . $post->ID, 'DEBUG');
     ?>
     <div style="background:#fff;padding:15px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.1);">
@@ -182,11 +238,52 @@ function slidecrafterreborn_settings_callback($post) {
            <label for="source_type" style="display:block;color:#333;font-weight:600;margin-bottom:5px;"><?php esc_html_e('Data Source', 'slide-crafter-reborn'); ?></label>
            <select id="source_type" name="slidecrafterreborn_settings[source_type]" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;">
                <option value="manual" <?php selected($settings['source_type'] ?? 'manual', 'manual'); ?>><?php esc_html_e('Manual (HTML)', 'slide-crafter-reborn'); ?></option>
+               <option value="wp_posts" <?php selected($settings['source_type'] ?? 'manual', 'wp_posts'); ?>><?php esc_html_e('WordPress Posts (dynamic)', 'slide-crafter-reborn'); ?></option>
                <?php if (class_exists('WooCommerce')) : ?>
                    <option value="woo_featured" <?php selected($settings['source_type'] ?? 'manual', 'woo_featured'); ?>><?php esc_html_e('Featured Products (WooCommerce)', 'slide-crafter-reborn'); ?></option>
               <?php endif; ?>
            </select>
         </p>
+        <div id="wp-posts-source-settings" style="display:<?php echo esc_attr(($settings['source_type'] ?? 'manual') === 'wp_posts' ? 'block' : 'none'); ?>;padding:10px;background:#f0f4f8;border-radius:4px;margin-bottom:8px;">
+            <p style="margin:0 0 8px;font-size:11px;color:#64748b;font-style:italic;"><?php esc_html_e('Slides update automatically as you publish new content.', 'slide-crafter-reborn'); ?></p>
+            <p style="margin:8px 0;">
+                <label for="wp_post_type" style="display:block;color:#333;font-weight:600;margin-bottom:5px;"><?php esc_html_e('Post Type', 'slide-crafter-reborn'); ?></label>
+                <select id="wp_post_type" name="slidecrafterreborn_settings[wp_post_type]" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;">
+                    <?php
+                    $public_types = get_post_types(['public' => true], 'objects');
+                    foreach ($public_types as $type) :
+                        if (in_array($type->name, ['attachment', 'slcr_reborn_slide'], true)) continue;
+                    ?>
+                        <option value="<?php echo esc_attr($type->name); ?>" <?php selected($wp_post_type, $type->name); ?>><?php echo esc_html($type->label); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </p>
+            <p style="margin:8px 0;">
+                <label for="wp_posts_count" style="display:block;color:#333;font-weight:600;margin-bottom:5px;"><?php esc_html_e('Number of Posts', 'slide-crafter-reborn'); ?></label>
+                <input type="number" id="wp_posts_count" name="slidecrafterreborn_settings[wp_posts_count]" value="<?php echo esc_attr($wp_posts_count); ?>" min="1" max="10" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;" />
+            </p>
+            <p style="margin:8px 0;">
+                <label for="wp_posts_orderby" style="display:block;color:#333;font-weight:600;margin-bottom:5px;"><?php esc_html_e('Order By', 'slide-crafter-reborn'); ?></label>
+                <select id="wp_posts_orderby" name="slidecrafterreborn_settings[wp_posts_orderby]" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;">
+                    <option value="date" <?php selected($wp_posts_orderby, 'date'); ?>><?php esc_html_e('Date Published', 'slide-crafter-reborn'); ?></option>
+                    <option value="modified" <?php selected($wp_posts_orderby, 'modified'); ?>><?php esc_html_e('Date Modified', 'slide-crafter-reborn'); ?></option>
+                    <option value="title" <?php selected($wp_posts_orderby, 'title'); ?>><?php esc_html_e('Title (A–Z)', 'slide-crafter-reborn'); ?></option>
+                    <option value="rand" <?php selected($wp_posts_orderby, 'rand'); ?>><?php esc_html_e('Random', 'slide-crafter-reborn'); ?></option>
+                </select>
+            </p>
+            <p style="margin:8px 0;">
+                <label for="wp_posts_order" style="display:block;color:#333;font-weight:600;margin-bottom:5px;"><?php esc_html_e('Order', 'slide-crafter-reborn'); ?></label>
+                <select id="wp_posts_order" name="slidecrafterreborn_settings[wp_posts_order]" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;">
+                    <option value="DESC" <?php selected($wp_posts_order, 'DESC'); ?>><?php esc_html_e('Newest First', 'slide-crafter-reborn'); ?></option>
+                    <option value="ASC" <?php selected($wp_posts_order, 'ASC'); ?>><?php esc_html_e('Oldest First', 'slide-crafter-reborn'); ?></option>
+                </select>
+            </p>
+            <p id="wp-posts-category-field" style="margin:8px 0;display:<?php echo esc_attr($wp_post_type === 'post' ? 'block' : 'none'); ?>;">
+                <label for="wp_posts_category" style="display:block;color:#333;font-weight:600;margin-bottom:5px;"><?php esc_html_e('Category (optional)', 'slide-crafter-reborn'); ?></label>
+                <input type="text" id="wp_posts_category" name="slidecrafterreborn_settings[wp_posts_category]" value="<?php echo esc_attr($wp_posts_category); ?>" placeholder="<?php esc_attr_e('e.g. news', 'slide-crafter-reborn'); ?>" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;" />
+                <small style="color:#64748b;display:block;margin-top:4px;"><?php esc_html_e('Category slug. Leave blank for all.', 'slide-crafter-reborn'); ?></small>
+            </p>
+        </div>
         <p style="margin:8px 0;">
             <label for="slides_per_view" style="display:block;color:#333;font-weight:600;margin-bottom:5px;"><?php esc_html_e('Slides Per View', 'slide-crafter-reborn'); ?></label>
             <select id="slides_per_view" name="slidecrafterreborn_settings[slides_per_view]" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;">
@@ -225,10 +322,6 @@ function slidecrafterreborn_settings_callback($post) {
             </select>
         </p>
         <p style="margin:8px 0;">
-            <label for="slide-title" style="display:block;color:#333;font-weight:600;margin-bottom:5px;"><?php esc_html_e('Slide Title', 'slide-crafter-reborn'); ?></label>
-            <input type="text" id="slide-title" name="slide_title" value="<?php echo esc_attr(get_the_title($post)); ?>" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;" />
-        </p>
-        <p style="margin:8px 0;">
             <label for="slide-shortcode" style="display:block;color:#333;font-weight:600;margin-bottom:5px;"><?php esc_html_e('Shortcode', 'slide-crafter-reborn'); ?></label>
             <div style="display:flex; gap:5px; align-items: stretch;">
                 <input type="text" id="slide-shortcode" value="<?php echo $post->ID ? esc_attr('[slidecrafterreborn_slide id="' . $post->ID . '"]') : ''; ?>" data-post-id="<?php echo esc_attr($post->ID); ?>" readonly style="flex-grow:1; padding:8px; border:1px solid #ccc; border-radius:4px; background:#f5f5f5; color:#333; margin:0;" />
@@ -264,27 +357,12 @@ function slidecrafterreborn_prettify_css_for_display($css) {
     return trim($css);
 }
 
-function slidecrafterreborn_save_meta($post_id) {
-    if (!isset($_POST['slidecrafterreborn_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['slidecrafterreborn_nonce'])), 'slidecrafterreborn_save_slide')) {
-        slidecrafterreborn_log('Nonce verification failed for slide ID ' . $post_id, 'ERROR');
-        return;
-    }
-    if (isset($_POST['slide_title'])) {
-        $title = sanitize_text_field(wp_unslash($_POST['slide_title']));
-        $result = wp_update_post(['ID' => $post_id, 'post_title' => $title], true);
-        if (is_wp_error($result)) {
-            slidecrafterreborn_log('Fallback title save failed for slide ID ' . $post_id . ': ' . $result->get_error_message(), 'ERROR');
-        } else {
-            slidecrafterreborn_log('Fallback title saved for slide ID ' . $post_id . ': ' . $title, 'DEBUG');
-        }
-    }
-}
-add_action('save_post_slcr_reborn_slide', 'slidecrafterreborn_save_meta');
 
 add_action('wp_ajax_get_slide_preview_content', function() {
     check_ajax_referer( 'slidecrafterreborn_preview_nonce', 'security_preview' );
 
     $source = isset($_POST['source']) ? sanitize_key(wp_unslash($_POST['source'])) : 'manual';
+
     if ($source === 'woo_featured' && class_exists('WooCommerce')) {
         $args = ['post_type' => 'product', 'posts_per_page' => 5, 'tax_query' => [['taxonomy' => 'product_visibility', 'field' => 'name', 'terms' => 'featured']]];
         $query = new WP_Query($args);
@@ -293,13 +371,50 @@ add_action('wp_ajax_get_slide_preview_content', function() {
             $query = new WP_Query($args);
         }
         while ($query->have_posts()) : $query->the_post();
-			echo '<div class="swiper-slide" style="display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;">';
-			// Appel de la même fonction commune
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Contenu sécurisé dans la fonction de rendu
-			echo slidecrafterreborn_render_product_preview_card(get_the_id());
-			echo '</div>';
-		endwhile;
-		wp_reset_postdata();
+            echo '<div class="swiper-slide" style="display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;">';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Contenu sécurisé dans la fonction de rendu
+            echo slidecrafterreborn_render_product_preview_card(get_the_id());
+            echo '</div>';
+        endwhile;
+        wp_reset_postdata();
+
+    } elseif ($source === 'wp_posts') {
+        $valid_orderby = ['date', 'modified', 'title', 'rand'];
+        $post_type     = isset($_POST['wp_post_type']) ? sanitize_key(wp_unslash($_POST['wp_post_type'])) : 'post';
+        $count         = isset($_POST['wp_posts_count']) ? min(absint(wp_unslash($_POST['wp_posts_count'])), 10) : 5;
+        $raw_orderby   = isset($_POST['wp_posts_orderby']) ? sanitize_key(wp_unslash($_POST['wp_posts_orderby'])) : 'date';
+        $raw_order     = isset($_POST['wp_posts_order']) ? strtoupper(sanitize_key(wp_unslash($_POST['wp_posts_order']))) : 'DESC';
+        $category      = isset($_POST['wp_posts_category']) ? sanitize_text_field(wp_unslash($_POST['wp_posts_category'])) : '';
+
+        $public_types = array_keys(get_post_types(['public' => true]));
+        if (!in_array($post_type, $public_types, true)) {
+            $post_type = 'post';
+        }
+
+        $args = [
+            'post_type'      => $post_type,
+            'posts_per_page' => $count,
+            'orderby'        => in_array($raw_orderby, $valid_orderby, true) ? $raw_orderby : 'date',
+            'order'          => $raw_order === 'ASC' ? 'ASC' : 'DESC',
+            'post_status'    => 'publish',
+        ];
+        if (!empty($category) && $post_type === 'post') {
+            $args['category_name'] = $category;
+        }
+
+        $query = new WP_Query($args);
+        if ($query->have_posts()) {
+            while ($query->have_posts()) : $query->the_post();
+                echo '<div class="swiper-slide" style="display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;">';
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Contenu sécurisé dans la fonction de rendu
+                echo slidecrafterreborn_render_post_preview_card(get_the_id());
+                echo '</div>';
+            endwhile;
+            wp_reset_postdata();
+        } else {
+            echo '<div class="swiper-slide" style="display:flex;justify-content:center;align-items:center;padding:20px;color:#64748b;font-size:13px;">' . esc_html__('No posts found.', 'slide-crafter-reborn') . '</div>';
+        }
     }
+
     wp_die();
 });
