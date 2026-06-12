@@ -166,6 +166,54 @@ function slidecrafterreborn_content_callback($post) {
             background:gold;
         }
     </style>
+    <?php if ( slidecrafterreborn_ai_is_available() ) : ?>
+    <div id="scr-ai-panel" style="margin-bottom:18px;padding:18px 20px;background:linear-gradient(135deg,#1a1a2e 0%,#16213e 60%,#0f3460 100%);border-radius:10px;box-shadow:0 4px 18px rgba(15,52,96,.35);">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <span style="font-size:22px;">&#10024;</span>
+            <div>
+                <strong style="color:#e2e8f0;font-size:15px;display:block;"><?php esc_html_e( 'Generate cards with AI', 'slide-crafter-reborn' ); ?></strong>
+                <span style="color:#94a3b8;font-size:12px;"><?php esc_html_e( 'Describe your slider in plain language — the AI writes the HTML cards for you.', 'slide-crafter-reborn' ); ?></span>
+            </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+            <div style="flex:1;min-width:200px;">
+                <label for="scr-ai-prompt" style="display:block;color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;">
+                    <?php esc_html_e( 'What should be in the slider?', 'slide-crafter-reborn' ); ?>
+                </label>
+                <input type="text" id="scr-ai-prompt"
+                    placeholder="<?php esc_attr_e( 'e.g. 4 cards about our best hiking boots, with image, title and short description', 'slide-crafter-reborn' ); ?>"
+                    style="width:100%;padding:9px 12px;background:#0d1b2a;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;outline:none;" />
+            </div>
+            <div>
+                <label for="scr-ai-count" style="display:block;color:#94a3b8;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;">
+                    <?php esc_html_e( '# of cards', 'slide-crafter-reborn' ); ?>
+                </label>
+                <select id="scr-ai-count" style="padding:9px 10px;background:#0d1b2a;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;">
+                    <?php for ( $i = 1; $i <= 10; $i++ ) : ?>
+                        <option value="<?php echo $i; ?>" <?php selected( $i, 4 ); ?>><?php echo $i; ?></option>
+                    <?php endfor; ?>
+                </select>
+            </div>
+            <button type="button" id="scr-ai-generate"
+                style="padding:9px 20px;background:linear-gradient(90deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;">
+                &#10024; <?php esc_html_e( 'Generate', 'slide-crafter-reborn' ); ?>
+            </button>
+        </div>
+        <div id="scr-ai-status" style="display:none;margin-top:12px;padding:10px 14px;border-radius:6px;font-size:13px;"></div>
+    </div>
+    <?php else : ?>
+    <div id="scr-ai-panel" style="margin-bottom:18px;padding:16px 20px;background:#fafafa;border:1px dashed #c7d2fe;border-radius:10px;display:flex;align-items:flex-start;gap:14px;">
+        <span style="font-size:28px;line-height:1;">&#128268;</span>
+        <div>
+            <strong style="color:#3730a3;font-size:14px;display:block;margin-bottom:4px;"><?php esc_html_e( 'AI card generation is one step away', 'slide-crafter-reborn' ); ?></strong>
+            <p style="color:#64748b;font-size:13px;margin:0 0 10px;"><?php esc_html_e( 'Install and activate the WordPress "AI" plugin, then go to Settings &rarr; Connectors and add an API key (OpenAI, Anthropic, or Google AI). Once that&#39;s done, come back here and a ✨ Generate button will appear to create all your slider cards from a single sentence.', 'slide-crafter-reborn' ); ?></p>
+            <a href="<?php echo esc_url( admin_url( 'plugin-install.php?s=ai+wordpress&tab=search&type=term' ) ); ?>" target="_blank"
+                style="display:inline-block;padding:6px 14px;background:#6366f1;color:#fff;border-radius:5px;text-decoration:none;font-size:12px;font-weight:600;">
+                &#128270; <?php esc_html_e( 'Find the AI plugin', 'slide-crafter-reborn' ); ?>
+            </a>
+        </div>
+    </div>
+    <?php endif; ?>
     <h3 style="color:#333;font-size:16px;margin:10px 0;"><?php esc_html_e('Card Content (HTML)', 'slide-crafter-reborn'); ?></h3>
     <form id="slidecrafterreborn-form" style="background:#fff;padding:15px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.1);">
         <div id="slidecrafterreborn-cards">

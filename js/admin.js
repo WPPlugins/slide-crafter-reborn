@@ -302,6 +302,7 @@ function slcrNotice(message, type = 'warning') {
         }
         initSaveHandler();
         initCardHandlers();
+        initAiGenerator();
         $('.woo-product-search').each(function() {
             initSelect2($(this));
         });
@@ -364,4 +365,123 @@ function slcrNotice(message, type = 'warning') {
 		});
 
     });
+
+    // =========================================================
+    // AI CARD GENERATION
+    // =========================================================
+    function initAiGenerator() {
+        var $btn     = $('#scr-ai-generate');
+        var $prompt  = $('#scr-ai-prompt');
+        var $count   = $('#scr-ai-count');
+        var $status  = $('#scr-ai-status');
+
+        if (!$btn.length) return; // AI plugin not active, panel not rendered
+
+        function showStatus(msg, type) {
+            // type: 'loading' | 'success' | 'error'
+            var styles = {
+                loading: 'background:#1e293b;color:#94a3b8;border:1px solid #334155;',
+                success: 'background:#dcfce7;color:#166534;border:1px solid #86efac;',
+                error:   'background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;'
+            };
+            $status.attr('style', 'margin-top:12px;padding:10px 14px;border-radius:6px;font-size:13px;' + (styles[type] || '')).html(msg).show();
+        }
+
+        function hideStatus() { $status.hide().html(''); }
+
+        function buildCardFieldHtml(index, html) {
+            return `<div class="card-field" style="margin-bottom:20px;padding:10px;border:1px solid #ddd;border-radius:4px;background:#fafafa;">
+                <label style="display:block;color:#333;font-weight:600;margin-bottom:5px;">Card ${index + 1}</label>
+                <textarea name="cards[]" style="width:100%;height:200px;border:1px solid #ccc;border-radius:4px;padding:10px;font-family:monospace;font-size:14px;resize:vertical;">${html.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea>
+                <div style="margin-top:10px; display:flex; gap:10px; align-items:center;">
+                    <select class="woo-product-search" style="width:300px;"></select>
+                    <button type="button" class="button remove-card" style="background:#dc3545;color:#fff;border:none;padding:8px 12px;border-radius:4px;margin-left:auto;">${slidecrafterreborn_ajax.remove_label}</button>
+                </div>
+            </div>`;
+        }
+
+        $btn.on('click', function () {
+            var prompt = $.trim($prompt.val());
+            var count  = parseInt($count.val()) || 4;
+
+            if (!prompt) {
+                $prompt.css('border-color','#f87171');
+                $prompt.focus();
+                showStatus('&#128073; Describe what you want in the slider first — be as specific as you like!', 'error');
+                setTimeout(function(){ $prompt.css('border-color','#334155'); }, 2000);
+                return;
+            }
+
+            $btn.prop('disabled', true).html('&#10024; Generating…');
+            showStatus('&#129302; The AI is crafting your cards… this usually takes 5–15 seconds.', 'loading');
+
+            $.ajax({
+                url: slidecrafterreborn_ajax.ajax_url,
+                type: 'POST',
+                data: {
+                    action:     'slidecrafterreborn_generate_cards_ai',
+                    security:   slidecrafterreborn_ajax.save_nonce,
+                    prompt:     prompt,
+                    card_count: count
+                },
+                success: function (response) {
+                    $btn.prop('disabled', false).html('&#10024; Generate');
+
+                    if (!response.success) {
+                        var code = response.data && response.data.code;
+                        if (code === 'no_connector') {
+                            showStatus(
+                                '&#128268; <strong>No AI connector configured.</strong> Go to <a href="' + ajaxurl.replace('admin-ajax.php','admin.php?page=ai') + '" style="color:#991b1b;text-decoration:underline;">Settings → AI → Connectors</a> and add an API key, then come back here.',
+                                'error'
+                            );
+                        } else {
+                            showStatus('&#10060; ' + (response.data.message || 'Something went wrong. Try again.'), 'error');
+                        }
+                        return;
+                    }
+
+                    var cards = response.data.cards;
+                    if (!cards || !cards.length) {
+                        showStatus('&#129300; The AI returned empty cards. Try rephrasing your description.', 'error');
+                        return;
+                    }
+
+                    // Replace all existing card fields
+                    var $container = $('#slidecrafterreborn-cards');
+                    $container.empty();
+
+                    $.each(cards, function (i, cardHtml) {
+                        var fieldHtml = buildCardFieldHtml(i, cardHtml);
+                        $container.append(fieldHtml);
+                    });
+
+                    // Re-init Select2 on new cards
+                    $container.find('.woo-product-search').each(function () {
+                        initSelect2($(this));
+                    });
+
+                    // Rebuild preview
+                    var $wrapper = $('.slidecrafterreborn-slider-preview .swiper-wrapper');
+                    $wrapper.empty();
+                    $.each(cards, function (i, cardHtml) {
+                        $wrapper.append('<div class="swiper-slide" style="display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;">' + cardHtml + '</div>');
+                    });
+                    restartPreviewSwiper();
+
+                    showStatus('&#9989; ' + cards.length + ' cards generated! Review them below, tweak anything you like, then hit <strong>Save Slide</strong>.', 'success');
+                },
+                error: function () {
+                    $btn.prop('disabled', false).html('&#10024; Generate');
+                    showStatus('&#10060; Server error. Check your connection and try again.', 'error');
+                }
+            });
+        });
+
+        // Clear error style on input
+        $prompt.on('input', function () {
+            hideStatus();
+            $(this).css('border-color', '#334155');
+        });
+    }
+
 })(jQuery);

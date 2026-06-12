@@ -3,7 +3,7 @@
  * Plugin Name: Slide Crafter Reborn
  * Plugin URI: https://github.com/tlloancy/slide-crafter-reborn
  * Description: Create responsive slider carousels with dynamic cards, real-time preview, and shortcode output.
- * Version: 1.5.0
+ * Version: 1.6.0
  * Author: Thomas Lloancy
  * Author URI: https://github.com/tlloancy
  * License: GPL-2.0-or-later
@@ -39,6 +39,7 @@ require_once plugin_dir_path(__FILE__) . 'includes/cpt.php';
 require_once plugin_dir_path(__FILE__) . 'includes/meta-boxes.php';
 require_once plugin_dir_path(__FILE__) . 'includes/shortcodes.php';
 require_once plugin_dir_path(__FILE__) . 'includes/ajax.php';
+require_once plugin_dir_path(__FILE__) . 'includes/ai-integration.php';
 
 function slidecrafterreborn_enqueue_admin_scripts($hook) {
     if (!in_array($hook, ['post.php', 'post-new.php', 'edit.php']) || get_post_type() !== 'slcr_reborn_slide') {
@@ -95,7 +96,8 @@ function slidecrafterreborn_enqueue_admin_scripts($hook) {
         'saving'      => esc_js(__('Saving slide...', 'slide-crafter-reborn')),
         'updated'     => esc_js(__('Slide updated successfully!', 'slide-crafter-reborn')),
         'created'     => esc_js(__('Slide created successfully!', 'slide-crafter-reborn')),
-        'error'       => esc_js(__('Error saving slide.', 'slide-crafter-reborn'))
+        'error'       => esc_js(__('Error saving slide.', 'slide-crafter-reborn')),
+        'ai_available' => slidecrafterreborn_ai_is_available() ? 'yes' : 'no'
     ]);
 }
 add_action('admin_enqueue_scripts', 'slidecrafterreborn_enqueue_admin_scripts');
