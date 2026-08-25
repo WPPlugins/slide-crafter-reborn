@@ -1,6 +1,32 @@
 <?php
 if (!defined('ABSPATH')) exit;
 
+/**
+ * Add loading="lazy" (or eager for visible slides) to <img> tags that lack it.
+ *
+ * @param string $html    Card HTML.
+ * @param string $loading lazy|eager
+ * @return string
+ */
+function slidecrafterreborn_add_img_loading($html, $loading = 'lazy') {
+    if (!is_string($html) || $html === '') {
+        return $html;
+    }
+    $loading = ($loading === 'eager') ? 'eager' : 'lazy';
+    return preg_replace_callback(
+        '/<img\b([^>]*?)>/i',
+        function ($matches) use ($loading) {
+            $attrs = $matches[1];
+            if (preg_match('/\bloading\s*=/i', $attrs)) {
+                return $matches[0];
+            }
+            $extra = ' loading="' . $loading . '" decoding="async"';
+            return '<img' . $extra . $attrs . '>';
+        },
+        $html
+    );
+}
+
 function slidecrafterreborn_slide_shortcode($atts) {
     $atts = shortcode_atts(['id' => ''], $atts, 'slidecrafterreborn_slide');
     $post_id = absint($atts['id']);
@@ -27,6 +53,10 @@ function slidecrafterreborn_slide_shortcode($atts) {
         $slides_per_view = count($cards);
     }
     $unique_id = 'swiper-' . wp_generate_uuid4();
+    $slide_label = get_the_title($post_id);
+    if ($slide_label === '') {
+        $slide_label = sprintf(/* translators: %d: slide ID */ __('Slide %d', 'slide-crafter-reborn'), $post_id);
+    }
 
     wp_enqueue_style('slidecrafterreborn-swiper', plugin_dir_url(__FILE__) . '../css/swiper-bundle.css', [], '8.4.7');
     wp_enqueue_script('slidecrafterreborn-swiper', plugin_dir_url(__FILE__) . '../js/swiper-bundle.js', [], '8.4.7', true);
@@ -46,7 +76,7 @@ function slidecrafterreborn_slide_shortcode($atts) {
 
     ob_start();
     ?>
-    <div class="swiper slidecrafterreborn-slider slidecrafterreborn-slider-<?php echo esc_attr($post_id); ?>" id="<?php echo esc_attr($unique_id); ?>" data-swiper-initialized="false">
+    <div class="swiper slidecrafterreborn-slider slidecrafterreborn-slider-<?php echo esc_attr($post_id); ?>" id="<?php echo esc_attr($unique_id); ?>" data-swiper-initialized="false" role="region" aria-roledescription="carousel" aria-label="<?php echo esc_attr($slide_label); ?>">
         <div class="swiper-wrapper" style="display:flex;" id="swiper-wrapper-<?php echo esc_attr(wp_generate_uuid4()); ?>" aria-live="off">
             <?php
             $source_type = $settings['source_type'] ?? 'manual';
@@ -93,15 +123,17 @@ function slidecrafterreborn_slide_shortcode($atts) {
                 $final_cards = $cards;
             }
 
-            foreach ($final_cards as $index => $card_content): ?>
-                <div class="swiper-slide" style="display:flex;justify-content:center;" role="group">
-                    <?php echo wp_kses_post($card_content); ?>
+            foreach ($final_cards as $index => $card_content):
+                $img_loading = ($index < max(1, (int) $slides_per_view)) ? 'eager' : 'lazy';
+                ?>
+                <div class="swiper-slide" style="display:flex;justify-content:center;" role="group" aria-label="<?php echo esc_attr(sprintf(/* translators: %d: slide number */ __('Slide %d', 'slide-crafter-reborn'), $index + 1)); ?>">
+                    <?php echo wp_kses_post(slidecrafterreborn_add_img_loading($card_content, $img_loading)); ?>
                 </div>
             <?php endforeach; ?>
         </div>
-        <div class="swiper-pagination slidecrafterreborn-pagination active-bullet-gold" style="display:<?php echo esc_attr(($settings['pagination'] ?? true) ? 'block' : 'none'); ?>;margin-top:10px;"></div>
-        <div class="swiper-button-prev" style="display:<?php echo esc_attr(($settings['navigation'] ?? false) ? 'block' : 'none'); ?>;"></div>
-        <div class="swiper-button-next" style="display:<?php echo esc_attr(($settings['navigation'] ?? false) ? 'block' : 'none'); ?>;"></div>
+        <div class="swiper-pagination slidecrafterreborn-pagination" style="display:<?php echo esc_attr(($settings['pagination'] ?? true) ? 'block' : 'none'); ?>;margin-top:10px;"></div>
+        <div class="swiper-button-prev" style="display:<?php echo esc_attr(($settings['navigation'] ?? false) ? 'block' : 'none'); ?>;" aria-label="<?php esc_attr_e('Previous slide', 'slide-crafter-reborn'); ?>"></div>
+        <div class="swiper-button-next" style="display:<?php echo esc_attr(($settings['navigation'] ?? false) ? 'block' : 'none'); ?>;" aria-label="<?php esc_attr_e('Next slide', 'slide-crafter-reborn'); ?>"></div>
     </div>
     <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
     echo $custom_css_style; ?>
@@ -110,7 +142,7 @@ function slidecrafterreborn_slide_shortcode($atts) {
             padding:20px;background:#fafafa;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.1);
         }
         #<?php echo esc_attr($unique_id); ?> .swiper-pagination-bullet-active {
-            background:gold;
+            background:#2271b1;
         }
         #<?php echo esc_attr($unique_id); ?> .swiper-slide {
             text-align:center;display:flex;justify-content:center;align-items:center;
@@ -120,11 +152,13 @@ function slidecrafterreborn_slide_shortcode($atts) {
         }
         #<?php echo esc_attr($unique_id); ?> .swiper-button-prev,
         #<?php echo esc_attr($unique_id); ?> .swiper-button-next {
-            color:gold;background:rgba(0,0,0,0.5);border-radius:50%;width:40px;height:40px;opacity:1;transition:opacity 0.3s;z-index:10;
+            color:#fff;background:#1d2327;border-radius:50%;width:40px;height:40px;opacity:1;z-index:10;
         }
         #<?php echo esc_attr($unique_id); ?> .swiper-button-prev:hover,
-        #<?php echo esc_attr($unique_id); ?> .swiper-button-next:hover {
-            opacity:0.8;
+        #<?php echo esc_attr($unique_id); ?> .swiper-button-next:hover,
+        #<?php echo esc_attr($unique_id); ?> .swiper-button-prev:focus-visible,
+        #<?php echo esc_attr($unique_id); ?> .swiper-button-next:focus-visible {
+            opacity:0.9;outline:2px solid #fff;outline-offset:2px;
         }
         @media (max-width:768px) {
             #<?php echo esc_attr($unique_id); ?> .swiper-slide {
@@ -144,7 +178,12 @@ function slidecrafterreborn_slide_shortcode($atts) {
                     setTimeout(initSwiper, 100);
                     return;
                 }
-                new Swiper('#<?php echo esc_js($unique_id); ?>', {
+                var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                var autoplayCfg = <?php echo ($settings['autoplay'] ?? true) ? "{ delay: " . esc_js($settings['transition_speed'] ?? 3000) . ", disableOnInteraction: false, pauseOnMouseEnter: false }" : 'false'; ?>;
+                if (prefersReduced) {
+                    autoplayCfg = false;
+                }
+                var sliderInstance = new Swiper('#<?php echo esc_js($unique_id); ?>', {
                     slidesPerView: <?php echo esc_js($slides_per_view); ?>,
                     slidesPerGroup: 1,
                     spaceBetween: <?php echo esc_js($settings['space_between'] ?? 20); ?>,
@@ -160,7 +199,14 @@ function slidecrafterreborn_slide_shortcode($atts) {
                     effect: '<?php echo esc_js($settings['animation_type'] ?? 'slide'); ?>',
                     pagination: <?php echo ($settings['pagination'] ?? true) ? "{ el: '#" . esc_js($unique_id) . " .slidecrafterreborn-pagination', clickable: true }" : 'false'; ?>,
                     navigation: <?php echo ($settings['navigation'] ?? false) ? "{ nextEl: '#" . esc_js($unique_id) . " .swiper-button-next', prevEl: '#" . esc_js($unique_id) . " .swiper-button-prev' }" : 'false'; ?>,
-                    autoplay: <?php echo ($settings['autoplay'] ?? true) ? "{ delay: " . esc_js($settings['transition_speed'] ?? 3000) . ", disableOnInteraction: false, pauseOnMouseEnter: false }" : 'false'; ?>,
+                    autoplay: autoplayCfg,
+                    keyboard: { enabled: true, onlyInViewport: true },
+                    a11y: {
+                        enabled: true,
+                        prevSlideMessage: '<?php echo esc_js(__('Previous slide', 'slide-crafter-reborn')); ?>',
+                        nextSlideMessage: '<?php echo esc_js(__('Next slide', 'slide-crafter-reborn')); ?>',
+                        paginationBulletMessage: '<?php echo esc_js(__('Go to slide {{index}}', 'slide-crafter-reborn')); ?>'
+                    },
                     cubeEffect: { shadow: false, slideShadows: false },
                     fadeEffect: { crossFade: true },
                     breakpoints: {
@@ -169,6 +215,9 @@ function slidecrafterreborn_slide_shortcode($atts) {
                         1024: { slidesPerView: <?php echo esc_js($slides_per_view); ?>, spaceBetween: <?php echo esc_js($settings['space_between'] ?? 20); ?> }
                     }
                 });
+                if (prefersReduced && sliderInstance.autoplay && sliderInstance.autoplay.running) {
+                    sliderInstance.autoplay.stop();
+                }
             }
             initSwiper();
         });

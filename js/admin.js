@@ -173,7 +173,7 @@ function slcrNotice(message, type = 'warning') {
                 <textarea name="cards[]" style="width:100%;height:200px;border:1px solid #ccc;border-radius:4px;padding:10px;font-family:monospace;font-size:14px;resize:vertical;"></textarea>
                 <div style="margin-top:10px; display:flex; gap:10px; align-items:center;">
                     <select class="woo-product-search" style="width:300px;"></select>
-                    <button type="button" class="button remove-card" style="background:#dc3545;color:#fff;border:none;padding:8px 12px;border-radius:4px;margin-left:auto;">${slidecrafterreborn_ajax.remove_label}</button>
+                    <button type="button" class="button-link-delete remove-card" style="margin-left:auto;">${slidecrafterreborn_ajax.remove_label}</button>
                 </div>
             </div>`;
 
@@ -378,13 +378,16 @@ function slcrNotice(message, type = 'warning') {
         if (!$btn.length) return; // AI plugin not active, panel not rendered
 
         function showStatus(msg, type) {
-            // type: 'loading' | 'success' | 'error'
-            var styles = {
-                loading: 'background:#1e293b;color:#94a3b8;border:1px solid #334155;',
-                success: 'background:#dcfce7;color:#166534;border:1px solid #86efac;',
-                error:   'background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;'
+            var classes = {
+                loading: 'notice notice-info',
+                success: 'notice notice-success',
+                error:   'notice notice-error'
             };
-            $status.attr('style', 'margin-top:12px;padding:10px 14px;border-radius:6px;font-size:13px;' + (styles[type] || '')).html(msg).show();
+            $status
+                .attr('class', 'scr-ai-status ' + (classes[type] || 'notice'))
+                .css({ display: 'block', marginTop: '8px' })
+                .html('<p>' + msg + '</p>')
+                .show();
         }
 
         function hideStatus() { $status.hide().html(''); }
@@ -395,7 +398,7 @@ function slcrNotice(message, type = 'warning') {
                 <textarea name="cards[]" style="width:100%;height:200px;border:1px solid #ccc;border-radius:4px;padding:10px;font-family:monospace;font-size:14px;resize:vertical;">${html.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea>
                 <div style="margin-top:10px; display:flex; gap:10px; align-items:center;">
                     <select class="woo-product-search" style="width:300px;"></select>
-                    <button type="button" class="button remove-card" style="background:#dc3545;color:#fff;border:none;padding:8px 12px;border-radius:4px;margin-left:auto;">${slidecrafterreborn_ajax.remove_label}</button>
+                    <button type="button" class="button-link-delete remove-card" style="margin-left:auto;">${slidecrafterreborn_ajax.remove_label}</button>
                 </div>
             </div>`;
         }
@@ -405,15 +408,15 @@ function slcrNotice(message, type = 'warning') {
             var count  = parseInt($count.val()) || 4;
 
             if (!prompt) {
-                $prompt.css('border-color','#f87171');
+                $prompt.css('border-color', '#d63638');
                 $prompt.focus();
-                showStatus('&#128073; Describe what you want in the slider first — be as specific as you like!', 'error');
-                setTimeout(function(){ $prompt.css('border-color','#334155'); }, 2000);
+                showStatus('Describe what you want in the slider first — be as specific as you like.', 'error');
+                setTimeout(function(){ $prompt.css('border-color', ''); }, 2000);
                 return;
             }
 
-            $btn.prop('disabled', true).html('&#10024; Generating…');
-            showStatus('&#129302; The AI is crafting your cards… this usually takes 5–15 seconds.', 'loading');
+            $btn.prop('disabled', true).text('Generating…');
+            showStatus('The AI is crafting your cards… this usually takes 5–15 seconds.', 'loading');
 
             $.ajax({
                 url: slidecrafterreborn_ajax.ajax_url,
@@ -425,24 +428,24 @@ function slcrNotice(message, type = 'warning') {
                     card_count: count
                 },
                 success: function (response) {
-                    $btn.prop('disabled', false).html('&#10024; Generate');
+                    $btn.prop('disabled', false).text('Generate');
 
                     if (!response.success) {
                         var code = response.data && response.data.code;
                         if (code === 'no_connector') {
                             showStatus(
-                                '&#128268; <strong>No AI connector configured.</strong> Go to <a href="' + ajaxurl.replace('admin-ajax.php','admin.php?page=ai') + '" style="color:#991b1b;text-decoration:underline;">Settings → AI → Connectors</a> and add an API key, then come back here.',
+                                '<strong>No AI connector configured.</strong> Go to <a href="' + ajaxurl.replace('admin-ajax.php','admin.php?page=ai') + '">Settings → AI → Connectors</a> and add an API key, then come back here.',
                                 'error'
                             );
                         } else {
-                            showStatus('&#10060; ' + (response.data.message || 'Something went wrong. Try again.'), 'error');
+                            showStatus(response.data.message || 'Something went wrong. Try again.', 'error');
                         }
                         return;
                     }
 
                     var cards = response.data.cards;
                     if (!cards || !cards.length) {
-                        showStatus('&#129300; The AI returned empty cards. Try rephrasing your description.', 'error');
+                        showStatus('The AI returned empty cards. Try rephrasing your description.', 'error');
                         return;
                     }
 
@@ -468,11 +471,11 @@ function slcrNotice(message, type = 'warning') {
                     });
                     restartPreviewSwiper();
 
-                    showStatus('&#9989; ' + cards.length + ' cards generated! Review them below, tweak anything you like, then hit <strong>Save Slide</strong>.', 'success');
+                    showStatus(cards.length + ' cards generated. Review them below, tweak anything you like, then click <strong>Save Slide</strong>.', 'success');
                 },
                 error: function () {
-                    $btn.prop('disabled', false).html('&#10024; Generate');
-                    showStatus('&#10060; Server error. Check your connection and try again.', 'error');
+                    $btn.prop('disabled', false).text('Generate');
+                    showStatus('Server error. Check your connection and try again.', 'error');
                 }
             });
         });
@@ -480,7 +483,7 @@ function slcrNotice(message, type = 'warning') {
         // Clear error style on input
         $prompt.on('input', function () {
             hideStatus();
-            $(this).css('border-color', '#334155');
+            $(this).css('border-color', '');
         });
     }
 

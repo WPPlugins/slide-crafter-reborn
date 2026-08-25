@@ -1,81 +1,89 @@
 .scr-card {
-    margin-bottom: 36px;
-    padding: 28px;
+    margin-bottom: 20px;
+    padding: 16px;
     background: #fff;
-    border-radius: 16px;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    border: 1px solid #c3c4c7;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
     position: relative;
-}
-
-.scr-card::before {
-    content: "IA ready";
-    position: absolute;
-    top: -10px;
-    left: 24px;
-    background: #7c3aed;
-    color: white;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 4px 11px;
-    border-radius: 20px;
 }
 
 .scr-card label {
     font-weight: 600;
-    color: #1e293b;
-    font-size: 15px;
-    margin-bottom: 12px;
+    color: #1d2327;
     display: block;
+    margin-bottom: 8px;
 }
 
 .scr-card textarea {
     width: 100%;
-    height: 260px;
-    padding: 18px;
-    border: 1px solid #cbd5e1;
-    border-radius: 12px;
-    font-family: 'JetBrains Mono', Consolas, monospace;
-    font-size: 14.5px;
-    background: #fcfcfc;
+    height: 200px;
+    padding: 8px;
+    border: 1px solid #8c8f94;
+    border-radius: 4px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 13px;
+    background: #fff;
     resize: vertical;
-    line-height: 1.6;
+    line-height: 1.5;
 }
 
 .scr-card textarea:focus {
+    border-color: #2271b1;
+    box-shadow: 0 0 0 1px #2271b1;
     outline: none;
-    border-color: #7c3aed;
-    box-shadow: 0 0 0 3px rgba(124,58,237,0.15);
 }
 
 .scr-card .remove-card {
-    margin-top: 12px;
-    background: #ef4444;
-    color: white;
-    border: none;
-    padding: 7px 16px;
-    border-radius: 8px;
-    font-size: 13px;
+    margin-top: 8px;
 }
 
 #slide-custom-css {
     width: 100%;
-    min-height: 260px;          /* même hauteur que les autres */
-    padding: 20px;
-    border-radius: 14px;
-    border: 1px solid #334155;
-    background: #1e1e1e;
-    color: #e2e8f0;
-    font-family: 'JetBrains Mono', Consolas, monospace;
-    font-size: 14.5px;
+    min-height: 180px;
+    padding: 8px;
+    border: 1px solid #8c8f94;
+    border-radius: 4px;
+    background: #fff;
+    color: #1d2327;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 13px;
     resize: vertical;
-    line-height: 1.6;
+    line-height: 1.5;
     margin-top: 8px;
 }
 
-#slide-custom-css:focus,
-.scr-card textarea:focus {
+#slide-custom-css:focus {
+    border-color: #2271b1;
+    box-shadow: 0 0 0 1px #2271b1;
     outline: none;
-    border-color: #7c3aed;
-    box-shadow: 0 0 0 4px rgba(124,58,237,0.2);
+}
+
+.scr-ai-panel {
+    margin: 0 0 16px !important;
+}
+
+.scr-ai-panel__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+}
+
+.scr-ai-panel__row p {
+    margin: 0 0 8px;
+}
+
+.scr-ai-status {
+    margin-top: 8px;
+}
+
+.slidecrafterreborn-block-placeholder {
+    padding: 16px;
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    color: #1d2327;
+}
+
+.slidecrafterreborn-block-placeholder p {
+    margin: 0 0 8px;
 }

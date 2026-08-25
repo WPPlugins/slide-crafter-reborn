@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Slide Crafter Reborn
  * Plugin URI: https://github.com/tlloancy/slide-crafter-reborn
- * Description: Create responsive slider carousels with dynamic cards, real-time preview, and shortcode output.
- * Version: 1.6.0
+ * Description: Create responsive slider carousels with dynamic cards, real-time preview, shortcode, and a Gutenberg block.
+ * Version: 1.7.0
  * Author: Thomas Lloancy
  * Author URI: https://github.com/tlloancy
  * License: GPL-2.0-or-later
@@ -11,9 +11,15 @@
  * Text Domain: slide-crafter-reborn
  * Domain Path: /languages
  * Requires PHP: 7.0
+ * Requires at least: 5.0
+ * Tested up to: 7.1
  */
 if (!defined('ABSPATH')) {
     exit;
+}
+
+if (!defined('SLIDECRAFTERREBORN_VERSION')) {
+    define('SLIDECRAFTERREBORN_VERSION', '1.7.0');
 }
 
 if (!function_exists('slidecrafterreborn_log')) {
@@ -67,9 +73,9 @@ function slidecrafterreborn_enqueue_admin_scripts($hook) {
         'slidecrafterreborn-admin-enhanced',
         plugin_dir_url(__FILE__) . 'css/admin-enhanced.css',
         [],
-        '1.0.5'
+        SLIDECRAFTERREBORN_VERSION
     );
-    wp_enqueue_style('slidecrafterreborn-admin', plugin_dir_url(__FILE__) . 'css/admin.css', [], '1.0.0');
+    wp_enqueue_style('slidecrafterreborn-admin', plugin_dir_url(__FILE__) . 'css/admin.css', [], SLIDECRAFTERREBORN_VERSION);
     wp_enqueue_style('slidecrafterreborn-swiper', plugin_dir_url(__FILE__) . 'css/swiper-bundle.css', [], '8.4.7');
 
     // 3. SCRIPTS (Note la dépendance à Select2 pour admin.js)
@@ -77,9 +83,9 @@ function slidecrafterreborn_enqueue_admin_scripts($hook) {
     wp_enqueue_script('slidecrafterreborn-swiper', plugin_dir_url(__FILE__) . 'js/swiper-bundle.js', [], '8.4.7', true);
 
     // Ajout de la dépendance 'slidecrafterreborn-select2' ici
-    wp_enqueue_script('slidecrafterreborn-admin', plugin_dir_url(__FILE__) . 'js/admin.js', ['jquery', 'slidecrafterreborn-select2'], '1.0.0', true);
+    wp_enqueue_script('slidecrafterreborn-admin', plugin_dir_url(__FILE__) . 'js/admin.js', ['jquery', 'slidecrafterreborn-select2'], SLIDECRAFTERREBORN_VERSION, true);
 
-    wp_enqueue_script('slidecrafterreborn-preview', plugin_dir_url(__FILE__) . 'js/preview.js', ['jquery', 'slidecrafterreborn-swiper'], '1.0.0', true);
+    wp_enqueue_script('slidecrafterreborn-preview', plugin_dir_url(__FILE__) . 'js/preview.js', ['jquery', 'slidecrafterreborn-swiper'], SLIDECRAFTERREBORN_VERSION, true);
 
     // 4. LOCALIZATION
     wp_localize_script('slidecrafterreborn-admin', 'slidecrafterreborn_ajax', [
@@ -101,6 +107,77 @@ function slidecrafterreborn_enqueue_admin_scripts($hook) {
     ]);
 }
 add_action('admin_enqueue_scripts', 'slidecrafterreborn_enqueue_admin_scripts');
+
+function slidecrafterreborn_register_block() {
+    if (!function_exists('register_block_type')) {
+        return;
+    }
+
+    wp_register_script(
+        'slidecrafterreborn-block-editor',
+        plugins_url('js/block-editor.js', __FILE__),
+        array('wp-blocks', 'wp-element', 'wp-i18n', 'wp-block-editor', 'wp-components'),
+        SLIDECRAFTERREBORN_VERSION,
+        true
+    );
+    wp_register_style(
+        'slidecrafterreborn-block-editor-style',
+        plugins_url('css/admin.css', __FILE__),
+        array('wp-edit-blocks'),
+        SLIDECRAFTERREBORN_VERSION
+    );
+
+    $block_dir = plugin_dir_path(__FILE__) . 'blocks/slider';
+    if (file_exists($block_dir . '/block.json') && function_exists('register_block_type_from_metadata')) {
+        register_block_type_from_metadata($block_dir, array(
+            'render_callback' => 'slidecrafterreborn_render_block',
+        ));
+    } else {
+        register_block_type('slide-crafter-reborn/slider', array(
+            'api_version'     => 2,
+            'attributes'      => array(
+                'slideId' => array(
+                    'type'    => 'string',
+                    'default' => '',
+                ),
+            ),
+            'editor_script'   => 'slidecrafterreborn-block-editor',
+            'editor_style'    => 'slidecrafterreborn-block-editor-style',
+            'render_callback' => 'slidecrafterreborn_render_block',
+        ));
+    }
+}
+add_action('init', 'slidecrafterreborn_register_block');
+
+function slidecrafterreborn_localize_block_editor() {
+    $slides  = get_posts(array(
+        'post_type'      => 'slcr_reborn_slide',
+        'posts_per_page' => 100,
+        'post_status'    => 'publish',
+        'orderby'        => 'title',
+        'order'          => 'ASC',
+    ));
+    $options = array();
+    foreach ($slides as $slide) {
+        $options[] = array(
+            'id'    => (string) $slide->ID,
+            'title' => $slide->post_title ? $slide->post_title : sprintf(/* translators: %d: slide ID */ __('Slide #%d', 'slide-crafter-reborn'), $slide->ID),
+        );
+    }
+    wp_localize_script('slidecrafterreborn-block-editor', 'slidecrafterrebornBlock', array(
+        'slides'  => $options,
+        'editUrl' => admin_url('edit.php?post_type=slcr_reborn_slide'),
+    ));
+}
+add_action('enqueue_block_editor_assets', 'slidecrafterreborn_localize_block_editor');
+
+function slidecrafterreborn_render_block($attributes) {
+    $id = isset($attributes['slideId']) ? absint($attributes['slideId']) : 0;
+    if (!$id) {
+        return '';
+    }
+    return slidecrafterreborn_slide_shortcode(array('id' => $id));
+}
 
 function slidecrafterreborn_remove_metaboxes() {
     if (get_post_type() === 'slcr_reborn_slide') {

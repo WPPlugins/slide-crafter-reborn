@@ -35,6 +35,9 @@
             var pagination = $paginationInput.is(':checked');
             var navigation = $navigationInput.is(':checked');
             var autoplay = $autoplayInput.is(':checked');
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                autoplay = false;
+            }
             var transitionSpeed = parseInt($transitionSpeedInput.val()) || 3000;
             var animationType = $animationTypeInput.val() || 'slide';
             if (animationType === 'cube') {
@@ -104,6 +107,8 @@
                     effect: animationType,
                     pagination: pagination ? { el: '.slidecrafterreborn-pagination-preview', clickable: true } : false,
                     navigation: navigation ? { nextEl: '.swiper-button-next', prevEl: '.swiper-button-prev' } : false,
+                    keyboard: { enabled: true, onlyInViewport: true },
+                    a11y: { enabled: true },
                     autoplay: autoplay ? { delay: transitionSpeed, disableOnInteraction: false, pauseOnMouseEnter: false } : false,
                     cubeEffect: { shadow: false, slideShadows: false },
                     fadeEffect: { crossFade: true },

@@ -26,6 +26,8 @@ document.addEventListener('DOMContentLoaded', function() {
         if (cardCount < slidesPerView) {
             slidesPerView = cardCount;
         }
+        var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var autoplayOn = !prefersReduced && (settings.autoplay === '1' || settings.autoplay === true);
         new Swiper('#' + uniqueId, {
             slidesPerView: slidesPerView,
             slidesPerGroup: 1,
@@ -53,7 +55,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 nextEl: '#' + uniqueId + ' .swiper-button-next',
                 prevEl: '#' + uniqueId + ' .swiper-button-prev'
             } : false,
-            autoplay: settings.autoplay === '1' || settings.autoplay === true ? {
+            keyboard: { enabled: true, onlyInViewport: true },
+            a11y: { enabled: true },
+            autoplay: autoplayOn ? {
                 delay: parseInt(settings.transition_speed) || 3000,
                 disableOnInteraction: false,
                 pauseOnMouseEnter: false

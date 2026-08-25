@@ -4,23 +4,24 @@ Contributors: tlloancy
 Donate link: https://donorbox.org/wordpress-plugins
 Tags: slider, carousel, responsive, posts, dynamic
 Requires at least: 5.0
-Tested up to: 7.0
-Stable tag: 1.6.0
+Tested up to: 7.1
+Stable tag: 1.7.0
 Requires PHP: 7.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Create responsive sliders with a secure, customizable interface.
+Create responsive sliders with a custom post type, shortcode, or Gutenberg block.
 
 == Description ==
-**Slide Crafter Reborn** allows you to create and manage responsive sliders using a custom post type. Features include:
+**Slide Crafter Reborn** lets you create and manage responsive sliders as a custom post type. Features include:
 - **WordPress Posts Source**: Pull any public post type (posts, pages, custom types) into a fully dynamic slider — content updates automatically as you publish. Filter by category, choose ordering, and set the post count. No HTML required.
 - **Parametric Customization**: Configure slides per view, spacing, loop, pagination, navigation, autoplay, speed, animation type, and custom CSS.
 - **Responsive Sliders**: Powered by Swiper, ensuring compatibility across devices.
 - **Dynamic Cards**: Add up to 10 cards with a user-friendly repeater interface.
 - **WooCommerce Integration**: Automatically pull featured products into a slider.
-- **Easy Integration**: Use the `[slidecrafterreborn_slide id="X"]` shortcode, displayed in the admin list.
-- **User-Friendly**: Immediate slide ID display, real-time preview, and clear save/update feedback.
+- **Shortcode and block**: `[slidecrafterreborn_slide id="X"]` still works. From 1.7.0 you can also insert the **Slide Crafter** Gutenberg block and pick a slider.
+- **Accessibility**: Keyboard navigation, labelled controls, and autoplay that pauses when the visitor prefers reduced motion.
+- **Lazy-loaded images**: Off-screen slide images use `loading="lazy"` so the first visible slides load first.
 
 == Installation ==
 1. Upload the `slide-crafter-reborn` folder to `/wp-content/plugins/`.
@@ -29,12 +30,31 @@ Create responsive sliders with a secure, customizable interface.
 
 == Frequently Asked Questions ==
 = How do I customize sliders? =
-Use the settings form in the slide editor to adjust slides per view, spacing, loop, pagination, navigation, autoplay, speed, animation type, and add up to 10 cards.
+Open a slide under **Slides**. The settings sidebar controls slides per view, spacing, loop, pagination, navigation, autoplay, speed, and animation. Add up to 10 HTML cards (or use Posts / WooCommerce as the data source).
+
+= How do I put a slider on a page? =
+Use `[slidecrafterreborn_slide id="123"]` (the ID is shown in the Slides list and in the editor) or add the **Slide Crafter** block and choose that slide.
+
+= Why did autoplay stop? =
+If the operating system or browser has **prefers-reduced-motion** enabled, autoplay is disabled so the slider does not move on its own. Arrows, pagination, and keyboard still work.
+
+= Do all slide images load at once? =
+Images in the first visible slides (based on “slides per view”) load eagerly. Images further along the carousel use `loading="lazy"`. The Swiper library itself is unchanged.
 
 = Is it secure? =
-Yes, the plugin avoids arbitrary code inputs and uses WordPress sanitization functions.
+Card HTML is passed through `wp_kses_post`. Custom CSS is restricted to a property allow-list.
 
 == Changelog ==
+= 1.7.0 =
+August 25, 2026:
+* Compat: Tested up to WordPress 7.1.
+* Performance: `loading="lazy"` (and `decoding="async"`) on slide images; the first visible slides stay eager so the carousel does not wait on every image.
+* Accessibility: `prefers-reduced-motion` turns autoplay off; Swiper keyboard control; region/carousel ARIA and labelled prev/next.
+* Editor: Gutenberg block `slide-crafter-reborn/slider` (`block.json`, dynamic render). The shortcode is unchanged.
+* Design: Slide editor uses native WordPress admin controls (notices, `.button`, no purple/gold glow on admin chrome).
+* Docs: `docs/USER-GUIDE.md` (English) and `docs/MODE-DEMPLOI.md` (French).
+* The bundled Swiper build is not replaced or refactored.
+
 = 1.6.0 =
 June 2026:
 * New Feature: **AI Card Generation**. When the WordPress "AI" plugin is active with a configured connector (OpenAI, Anthropic, or Google AI), a new panel appears above the card editor letting you describe your slider in plain language and generate all cards in one click.
