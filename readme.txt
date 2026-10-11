@@ -3,10 +3,10 @@
 Contributors: tlloancy
 Donate link: https://donorbox.org/wordpress-plugins
 Tags: slider, carousel, responsive, posts, dynamic
-Requires at least: 5.0
+Requires at least: 6.3
 Tested up to: 7.1
-Stable tag: 1.7.0
-Requires PHP: 7.0
+Stable tag: 2.0.0
+Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,6 +45,24 @@ Images in the first visible slides (based on “slides per view”) load eagerly
 Card HTML is passed through `wp_kses_post`. Custom CSS is restricted to a property allow-list.
 
 == Changelog ==
+= 2.0.0 =
+October 2026 — major rework of the display engine and of the editor.
+* Fix: fade, cube (and now flip / stacked cards) are pinned to one card at every breakpoint. Before, tablet breakpoints forced two cards per view, which made cards overlap.
+* Fix: removed a stray `.swiper-slide { width: 300px }` rule on small screens.
+* Responsive: breakpoints are measured on the slider's own width (container based), with separate cards-per-view for desktop, tablet and mobile.
+* New effects: coverflow, flip, stacked cards. New looks: clean (default for new sliders), classic (kept for existing sliders), dark. Accent colour setting and CSS custom properties.
+* Front-end: one shared script instead of an inline script per slider; styles moved to a stylesheet (no layout shift before the slider starts); Swiper updated to 11.2.10 (minified, MIT, source: https://github.com/nolimits4web/swiper).
+* Accessibility: autoplay pause button, autoplay pauses on hover, on focus and when off-screen; keyboard arrows only act when the slider has focus; native buttons for arrows.
+* Editor: live preview rendered by the real front-end renderer with a Desktop / Tablet / Mobile switch; card templates, media-library button, drag-and-drop and move up/down, duplicate / collapse cards, syntax-highlighted HTML and CSS editors, Ctrl/Cmd+S, unsaved-changes warning, up to 20 cards.
+* Slides list: shortcode copy button, content and effect columns, Duplicate action.
+* Block: server-side preview in the block editor, link to edit the slider.
+* Security: capability checks on every AJAX endpoint; slides in draft or trash are never shown to visitors; no WooCommerce call when WooCommerce is inactive; escaped product names in the picker.
+* Fix: rewrite rules were flushed on every request; sliders no longer register public URLs.
+* Fix: backslashes in cards / CSS were lost on save; excerpts were cut in the middle of accented characters; `display:flex`, `transform`, `box-shadow` and other inline styles were stripped from cards; `:hover`, `,` and `>` were stripped from custom CSS selectors (custom CSS is now scoped per slider).
+* Dynamic sources: up to 20 posts, several categories, optional "hide current page", excerpt toggle, custom button label, password-protected posts skipped.
+* French translation included.
+* Removed the "plugin is active" notice displayed on every admin page.
+
 = 1.7.0 =
 August 25, 2026:
 * Compat: Tested up to WordPress 7.1.

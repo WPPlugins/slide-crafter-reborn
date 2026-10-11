@@ -3,12 +3,13 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
     exit;
 }
 
-// Delete all slide posts
-$slidecrafterreborn_slides = get_posts(['post_type' => 'slcr_reborn_slide', 'numberposts' => -1]);
-foreach ($slidecrafterreborn_slides as $slidecrafterreborn_slide) {
-    wp_delete_post($slidecrafterreborn_slide->ID, true);
+$slidecrafterreborn_ids = get_posts([
+    'post_type'   => 'slcr_reborn_slide',
+    'post_status' => array_values(get_post_stati()),
+    'numberposts' => -1,
+    'fields'      => 'ids',
+]);
+foreach ($slidecrafterreborn_ids as $slidecrafterreborn_id) {
+    wp_delete_post($slidecrafterreborn_id, true);
 }
-
-// Delete post meta
-global $wpdb;
-$wpdb->query("DELETE FROM $wpdb->postmeta WHERE meta_key LIKE '_slidecrafterreborn_%'");
+delete_option('slidecrafterreborn_version');

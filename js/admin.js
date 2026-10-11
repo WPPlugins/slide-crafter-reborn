@@ -1,490 +1,519 @@
-(function($) {
-    function slidecrafterreborn_log(message, level = 'log') {
-        if (window.location.search.includes('debug=1')) {
-            console[level](`Slide Crafter Reborn: ${message}`);
-        }
+/**
+ * Slide Crafter Reborn — slide editor.
+ */
+(function ($) {
+    'use strict';
+
+    var C = window.slidecrafterrebornAdmin || {};
+    var T = C.i18n || {};
+    var state = { dirty: false, saving: false, xhr: null, timer: null };
+    var SINGLE = { fade: 1, cube: 1, flip: 1, cards: 1 };
+
+    /* ------------------------------------------------------------------ */
+    /* helpers                                                             */
+    /* ------------------------------------------------------------------ */
+
+    function $cards() { return $('#scr-cards'); }
+    function $fields() { return $cards().children('.scr-card-field'); }
+
+    function stripTags(html) {
+        return $('<div>').html(html || '').text().replace(/\s+/g, ' ').trim();
     }
-    function initSelect2($element) {
-        $element.select2({
-            ajax: {
-                url: ajaxurl,
-                dataType: 'json',
-                delay: 250,
-                data: function (params) {
-                    return {
-                        action: 'slidecrafterreborn_search_products',
-                        term: params.term,
-                        security: slidecrafterreborn_ajax.save_nonce
-                    };
-                },
-                processResults: function (data) {
-                    return { results: data.data.map(i => ({ id: i.id, text: i.title, img: i.img, price: i.price })) };
-                }
-            },
-            templateResult: function(item) {
-                if (!item.id) return item.text;
-                return $('<div style="display:flex;align-items:center;gap:8px;"><img src="'+item.img+'" style="width:30px;height:30px;object-fit:cover;border-radius:3px;"><div><div style="font-weight:600;font-size:12px;">'+item.text+'</div><div style="font-size:10px;color:#666;">'+item.price+'</div></div></div>');
-            },
-            minimumInputLength: 2,
-            placeholder: slidecrafterreborn_ajax.search_placeholder
-        }).on('select2:select', function (e) {
-            // AUTO-INSERTION ICI
-            var productId = e.params.data.id;
-            var $cardField = $(this).closest('.card-field');
-            var $textarea = $cardField.find('textarea[name="cards[]"]');
 
-            $.post(ajaxurl, {
-                action: 'slidecrafterreborn_get_product_html',
-                product_id: productId,
-                security: slidecrafterreborn_ajax.save_nonce
-            }, function(response) {
-                if (response.success) {
-                    var currentVal = $textarea.val();
-                    $textarea.val(currentVal + response.data.html).trigger('input');
-                    // Reset le select après insertion
-                    $element.val(null).trigger('change');
-                }
-            });
-        });
+    // Card textareas can be wrapped by CodeMirror: always go through these.
+    function getVal($ta) {
+        var cm = $ta.data('cm');
+        if (cm) { cm.save(); }
+        return $ta.val();
     }
-function slcrNotice(message, type = 'warning') {
-    const $container = $('#notification-container');
-    const $notice = $('<div class="notice notice-' + type + ' is-dismissible" style="margin-top:10px;"><p>' + message + '</p></div>');
-    $container.html($notice);
-    setTimeout(() => { $notice.fadeOut(() => $notice.remove()); }, 4000);
-}
-
-    $(document).ready(function() {
-        function saveSlide() {
-            var $form = $('#slidecrafterreborn-form');
-            var $notification = $('#notification-container');
-            var data = {
-                action: 'slidecrafterreborn_save_slide',
-                security: slidecrafterreborn_ajax.save_nonce || '',
-                post_id: $('#slide-shortcode').data('post-id') || 0,
-                title: $('#title').val() || '',
-                source_type: $('#source_type').val(),
-                cards: [],
-                custom_css: $('#slide-custom-css').val() || '',
-                transition_speed: $('#transition_speed').val() || '3000',
-                animation_type: $('#animation_type').val() || 'slide',
-                slides_per_view: $('#slides_per_view').val() || '2',
-                space_between: $('#space_between').val() || '20',
-                loop: $('#loop').is(':checked'),
-                pagination: $('#pagination').is(':checked'),
-                navigation: $('#navigation').is(':checked'),
-                autoplay: $('#autoplay').is(':checked'),
-                wp_post_type: $('#wp_post_type').val() || 'post',
-                wp_posts_count: $('#wp_posts_count').val() || '5',
-                wp_posts_orderby: $('#wp_posts_orderby').val() || 'date',
-                wp_posts_order: $('#wp_posts_order').val() || 'DESC',
-                wp_posts_category: $('#wp_posts_category').val() || ''
-            };
-            var $cardTextareas = $('#slidecrafterreborn-cards textarea[name="cards[]"]');
-            slidecrafterreborn_log('Found ' + $cardTextareas.length + ' card textareas in #slidecrafterreborn-cards');
-            $cardTextareas.each(function(index) {
-                var cardContent = $(this).val();
-                if (cardContent) {
-                    data.cards.push(cardContent);
-                    slidecrafterreborn_log('Card ' + index + ' content: ' + cardContent.substring(0, 50) + (cardContent.length > 50 ? '...' : ''));
-                }
-            });
-            slidecrafterreborn_log('Saving slide, title: ' + data.title + ', cards count: ' + data.cards.length + ', settings: ' + JSON.stringify({
-                slidesPerView: data.slides_per_view,
-                spaceBetween: data.space_between,
-                loop: data.loop,
-                pagination: data.pagination,
-                navigation: data.navigation,
-                autoplay: data.autoplay,
-                transitionSpeed: data.transition_speed,
-                animationType: data.animation_type,
-                custom_css: data.custom_css.substring(0, 50) + (data.custom_css.length > 50 ? '...' : '')
-            }));
-            if (data.source_type === 'manual' && !data.cards.length) {
-                $notification.html('<div class="notice notice-error is-dismissible"><p>' + (slidecrafterreborn_ajax.no_cards || 'At least one card is required.') + '</p></div>');
-                slidecrafterreborn_log('Save aborted - No cards provided for manual mode', 'error');
-                return;
-            }
-            $notification.html('<div class="notice notice-info is-dismissible"><p>' + (slidecrafterreborn_ajax.saving || 'Saving slide...') + '</p></div>');
-            $.ajax({
-                url: slidecrafterreborn_ajax.ajax_url,
-                type: 'POST',
-                data: data,
-                success: function(response) {
-                    if (response.success) {
-                        $('#slide-shortcode').val('[slidecrafterreborn_slide id="' + response.data.id + '"]').data('post-id', response.data.id);
-                        $notification.html('<div class="notice notice-success is-dismissible"><p>' + (response.data.is_update ? (slidecrafterreborn_ajax.updated || 'Slide updated successfully!') : (slidecrafterreborn_ajax.created || 'Slide created successfully!')) + '</p></div>');
-                        $(window).off('beforeunload');
-                        slidecrafterreborn_log('Save successful, slide ID: ' + response.data.id);
-                    } else {
-                        $notification.html('<div class="notice notice-error is-dismissible"><p>' + (response.data.message || 'Unknown error occurred.') + '</p></div>');
-                        slidecrafterreborn_log('Save failed: ' + (response.data.message || 'No message provided'), 'error');
-                    }
-                },
-                error: function(xhr, status, error) {
-                    var errorMessage = xhr.responseText || 'No response from server. Check server logs for details.';
-                    $notification.html('<div class="notice notice-error is-dismissible"><p>' + (slidecrafterreborn_ajax.error || 'Error saving slide.') + '</p></div>');
-                    slidecrafterreborn_log('AJAX error: ' + error + ', status: ' + status + ', response: ' + errorMessage, 'error');
-                }
-            });
-        }
-        function initSaveHandler() {
-            $('#save-slide').off('click').on('click', function(event) {
-                event.preventDefault();
-                slidecrafterreborn_log('Save button clicked');
-                saveSlide();
-            });
-        }
-        function initCardHandlers() {
-    var $cardsContainer = $('#slidecrafterreborn-cards');
-
-    // Délégation d'événement pour la suppression (plus robuste)
-    $cardsContainer.off('click', '.remove-card').on('click', '.remove-card', function(e) {
-        e.preventDefault();
-        const $card = $(this).closest('.card-field');
-        const index = $card.index();
-
-        $card.remove();
-
-        // Mise à jour visuelle des labels "Card X"
-        $cardsContainer.find('.card-field').each(function(i) {
-            $(this).find('label').first().text('Card ' + (i + 1));
-        });
-
-        // Mise à jour de la preview
-        $('.slidecrafterreborn-slider-preview .swiper-wrapper .swiper-slide').eq(index).remove();
-        restartPreviewSwiper();
-    });
-
-    // Ajout d'une carte
-    $('#add-card').off('click').on('click', function(e) {
-        e.preventDefault();
-        var currentCount = $cardsContainer.find('.card-field').length;
-        if (currentCount >= 10) {
-            slcrNotice(slidecrafterreborn_ajax.max_cards, 'error');
+    function setVal($ta, value) {
+        var cm = $ta.data('cm');
+        if (cm) { cm.setValue(value); } else { $ta.val(value); }
+        $ta.trigger('input');
+    }
+    function insertAtCursor($ta, text) {
+        var cm = $ta.data('cm');
+        if (cm) {
+            cm.replaceSelection(text);
+            cm.focus();
             return;
         }
-
-        var newIndex = currentCount;
-        // Template propre : PAS de bouton "Insérer", Select2 s'occupe de l'auto-insertion
-        var html = `
-            <div class="card-field" style="margin-bottom:20px;padding:10px;border:1px solid #ddd;border-radius:4px;background:#fafafa;">
-                <label style="display:block;color:#333;font-weight:600;margin-bottom:5px;">Card ${newIndex + 1}</label>
-                <textarea name="cards[]" style="width:100%;height:200px;border:1px solid #ccc;border-radius:4px;padding:10px;font-family:monospace;font-size:14px;resize:vertical;"></textarea>
-                <div style="margin-top:10px; display:flex; gap:10px; align-items:center;">
-                    <select class="woo-product-search" style="width:300px;"></select>
-                    <button type="button" class="button-link-delete remove-card" style="margin-left:auto;">${slidecrafterreborn_ajax.remove_label}</button>
-                </div>
-            </div>`;
-
-        $cardsContainer.append(html);
-
-        // Initialisation du Select2 sur la nouvelle carte
-        var $newSelect = $cardsContainer.find('.card-field').last().find('.woo-product-search');
-        initSelect2($newSelect);
-
-        // Update Preview
-        $('.slidecrafterreborn-slider-preview .swiper-wrapper').append('<div class="swiper-slide" style="display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;"></div>');
-        restartPreviewSwiper();
-    });
-}
-        var initialPreviewHTML = $('.slidecrafterreborn-slider-preview .swiper-wrapper').html();
-
-        function cleanupSwiperMess() {
-            const $wrapper = $('.slidecrafterreborn-slider-preview .swiper-wrapper');
-            const $slides = $wrapper.find('.swiper-slide');
-
-            // 1. Supprimer les éléments fantômes injectés par les effets (Cube, Flip, etc.)
-            $wrapper.find('.swiper-slide-shadow-cube, .swiper-cube-shadow, .swiper-slide-shadow-left, .swiper-slide-shadow-right').remove();
-
-            // 2. Nettoyer les slides de TOUS les styles inline injectés (transform, opacity, width, z-index)
-            // On réapplique uniquement le style minimal nécessaire à l'admin
-            $slides.removeAttr('style').attr('style', 'display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;');
-
-            // 3. Retirer les classes de statut que Swiper oublie parfois de purger
-            $slides.removeClass(function (index, className) {
-                return (className.match(/(^|\s)swiper-slide-\S+/g) || []).join(' ');
-            });
-
-            slidecrafterreborn_log('Swiper mess cleaned up');
-        }
-
-        function restartPreviewSwiper() {
-            // Détruire l'instance existante
-            if (window.slideCrafterPreviewSwiper && typeof window.slideCrafterPreviewSwiper.destroy === 'function') {
-                window.slideCrafterPreviewSwiper.destroy(true, true);
-            }
-
-            // Appeler le nettoyeur avant de reconstruire
-            cleanupSwiperMess();
-
-            const animationType = $('#animation_type').val() || 'slide';
-
-            const config = {
-                effect: animationType,
-                loop: $('#loop').is(':checked'),
-                autoplay: $('#autoplay').is(':checked') ? { delay: parseInt($('#transition_speed').val()) || 3000 } : false,
-                pagination: { el: '.swiper-pagination', clickable: true },
-                navigation: { nextEl: '.swiper-button-next', prevEl: '.swiper-button-prev' },
-            };
-
-            // Ajustements selon l'effet
-            if (animationType === 'slide') {
-                config.slidesPerView = parseInt($('#slides_per_view').val()) || 2;
-                config.spaceBetween = parseInt($('#space_between').val()) || 20;
-            } else {
-                config.slidesPerView = 1;
-                config.spaceBetween = 0;
-            }
-
-            // Relancer Swiper sur un DOM tout propre
-            window.slideCrafterPreviewSwiper = new Swiper('.slidecrafterreborn-slider-preview', config);
-        }
-
-        function fetchDynamicPreview(source) {
-            var $wrapper = $('.slidecrafterreborn-slider-preview .swiper-wrapper');
-            var postData = {
-                action: 'get_slide_preview_content',
-                source: source,
-                security_preview: slidecrafterreborn_ajax.preview_nonce
-            };
-            if (source === 'wp_posts') {
-                postData.wp_post_type     = $('#wp_post_type').val() || 'post';
-                postData.wp_posts_count   = $('#wp_posts_count').val() || '5';
-                postData.wp_posts_orderby = $('#wp_posts_orderby').val() || 'date';
-                postData.wp_posts_order   = $('#wp_posts_order').val() || 'DESC';
-                postData.wp_posts_category = $('#wp_posts_category').val() || '';
-            }
-            $.post(ajaxurl, postData, function(response) {
-                $wrapper.html(response);
-                restartPreviewSwiper();
-                slidecrafterreborn_log(source + ' preview rebuilt');
-            });
-        }
-
-        function toggleSourceFields() {
-            var source = $('#source_type').val();
-            var $wrapper = $('.slidecrafterreborn-slider-preview .swiper-wrapper');
-            var $cardsSection = $('#slidecrafterreborn-cards');
-            var $addButton = $('#add-card').parent();
-            var $wpPostsSettings = $('#wp-posts-source-settings');
-
-            if (source === 'woo_featured' || source === 'wp_posts') {
-                $cardsSection.hide();
-                $addButton.hide();
-                $wpPostsSettings.toggle(source === 'wp_posts');
-                fetchDynamicPreview(source);
-            } else {
-                $cardsSection.show();
-                $addButton.show();
-                $wpPostsSettings.hide();
-
-                var manualHTML = '';
-                $('#slidecrafterreborn-cards textarea[name="cards[]"]').each(function() {
-                    var content = $(this).val();
-                    if (content) {
-                        manualHTML += '<div class="swiper-slide" style="display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;">' + content + '</div>';
-                    }
-                });
-
-                if (manualHTML) {
-                    $wrapper.html(manualHTML);
-                } else if (initialPreviewHTML) {
-                    $wrapper.html(initialPreviewHTML);
-                }
-
-                setTimeout(function() {
-                    restartPreviewSwiper();
-                }, 50);
-
-                slidecrafterreborn_log('Manual preview restored and Swiper rebuilt');
-            }
-        }
-        initSaveHandler();
-        initCardHandlers();
-        initAiGenerator();
-        $('.woo-product-search').each(function() {
-            initSelect2($(this));
-        });
-        $(document).on('change', '#source_type', toggleSourceFields);
-
-        toggleSourceFields();
-
-        $(document).on('click', '.notice-dismiss', function() {
-            $(this).closest('.notice').remove();
-        });
-
-        $(document).on('change', '#animation_type, #slides_per_view, #space_between, #loop, #autoplay, #transition_speed', function() {
-            const source = $('#source_type').val();
-            slidecrafterreborn_log('Setting changed, updating preview for source: ' + source);
-            if (source === 'woo_featured' || source === 'wp_posts') {
-                toggleSourceFields();
-            } else {
-                restartPreviewSwiper();
-            }
-        });
-
-        // Mise à jour du preview quand les réglages posts changent
-        $(document).on('change input', '#wp_post_type, #wp_posts_count, #wp_posts_orderby, #wp_posts_order, #wp_posts_category', function() {
-            if ($('#source_type').val() === 'wp_posts') {
-                clearTimeout(window.slcrPostsDebounce);
-                window.slcrPostsDebounce = setTimeout(function() {
-                    fetchDynamicPreview('wp_posts');
-                }, 400);
-            }
-        });
-
-        // Visibilité du champ catégorie selon le post type sélectionné
-        $(document).on('change', '#wp_post_type', function() {
-            $('#wp-posts-category-field').toggle($(this).val() === 'post');
-        });
-		// Gestionnaire de copie du shortcode
-        $(document).on('click', '#copy-shortcode', function(e) {
-			e.preventDefault();
-			var $input = $('#slide-shortcode');
-			var $btn = $(this);
-			var textToCopy = $input.val();
-
-			if (!textToCopy) return;
-
-			// Utilisation de la nouvelle API Clipboard
-			navigator.clipboard.writeText(textToCopy).then(function() {
-				// Feedback visuel (Succès)
-				var originalHtml = $btn.html();
-				$btn.html('<span class="dashicons dashicons-yes" style="color:#28a745;"></span>');
-
-				setTimeout(function() {
-					$btn.html(originalHtml);
-				}, 2000);
-			}).catch(function(err) {
-				// Fallback au cas où l'utilisateur bloque la permission
-				console.error('Erreur lors de la copie : ', err);
-				$input.select();
-				document.execCommand('copy'); 
-			});
-		});
-
-    });
-
-    // =========================================================
-    // AI CARD GENERATION
-    // =========================================================
-    function initAiGenerator() {
-        var $btn     = $('#scr-ai-generate');
-        var $prompt  = $('#scr-ai-prompt');
-        var $count   = $('#scr-ai-count');
-        var $status  = $('#scr-ai-status');
-
-        if (!$btn.length) return; // AI plugin not active, panel not rendered
-
-        function showStatus(msg, type) {
-            var classes = {
-                loading: 'notice notice-info',
-                success: 'notice notice-success',
-                error:   'notice notice-error'
-            };
-            $status
-                .attr('class', 'scr-ai-status ' + (classes[type] || 'notice'))
-                .css({ display: 'block', marginTop: '8px' })
-                .html('<p>' + msg + '</p>')
-                .show();
-        }
-
-        function hideStatus() { $status.hide().html(''); }
-
-        function buildCardFieldHtml(index, html) {
-            return `<div class="card-field" style="margin-bottom:20px;padding:10px;border:1px solid #ddd;border-radius:4px;background:#fafafa;">
-                <label style="display:block;color:#333;font-weight:600;margin-bottom:5px;">Card ${index + 1}</label>
-                <textarea name="cards[]" style="width:100%;height:200px;border:1px solid #ccc;border-radius:4px;padding:10px;font-family:monospace;font-size:14px;resize:vertical;">${html.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea>
-                <div style="margin-top:10px; display:flex; gap:10px; align-items:center;">
-                    <select class="woo-product-search" style="width:300px;"></select>
-                    <button type="button" class="button-link-delete remove-card" style="margin-left:auto;">${slidecrafterreborn_ajax.remove_label}</button>
-                </div>
-            </div>`;
-        }
-
-        $btn.on('click', function () {
-            var prompt = $.trim($prompt.val());
-            var count  = parseInt($count.val()) || 4;
-
-            if (!prompt) {
-                $prompt.css('border-color', '#d63638');
-                $prompt.focus();
-                showStatus('Describe what you want in the slider first — be as specific as you like.', 'error');
-                setTimeout(function(){ $prompt.css('border-color', ''); }, 2000);
-                return;
-            }
-
-            $btn.prop('disabled', true).text('Generating…');
-            showStatus('The AI is crafting your cards… this usually takes 5–15 seconds.', 'loading');
-
-            $.ajax({
-                url: slidecrafterreborn_ajax.ajax_url,
-                type: 'POST',
-                data: {
-                    action:     'slidecrafterreborn_generate_cards_ai',
-                    security:   slidecrafterreborn_ajax.save_nonce,
-                    prompt:     prompt,
-                    card_count: count
-                },
-                success: function (response) {
-                    $btn.prop('disabled', false).text('Generate');
-
-                    if (!response.success) {
-                        var code = response.data && response.data.code;
-                        if (code === 'no_connector') {
-                            showStatus(
-                                '<strong>No AI connector configured.</strong> Go to <a href="' + ajaxurl.replace('admin-ajax.php','admin.php?page=ai') + '">Settings → AI → Connectors</a> and add an API key, then come back here.',
-                                'error'
-                            );
-                        } else {
-                            showStatus(response.data.message || 'Something went wrong. Try again.', 'error');
-                        }
-                        return;
-                    }
-
-                    var cards = response.data.cards;
-                    if (!cards || !cards.length) {
-                        showStatus('The AI returned empty cards. Try rephrasing your description.', 'error');
-                        return;
-                    }
-
-                    // Replace all existing card fields
-                    var $container = $('#slidecrafterreborn-cards');
-                    $container.empty();
-
-                    $.each(cards, function (i, cardHtml) {
-                        var fieldHtml = buildCardFieldHtml(i, cardHtml);
-                        $container.append(fieldHtml);
-                    });
-
-                    // Re-init Select2 on new cards
-                    $container.find('.woo-product-search').each(function () {
-                        initSelect2($(this));
-                    });
-
-                    // Rebuild preview
-                    var $wrapper = $('.slidecrafterreborn-slider-preview .swiper-wrapper');
-                    $wrapper.empty();
-                    $.each(cards, function (i, cardHtml) {
-                        $wrapper.append('<div class="swiper-slide" style="display:flex;justify-content:center;background:#eee;padding:10px;border-radius:4px;">' + cardHtml + '</div>');
-                    });
-                    restartPreviewSwiper();
-
-                    showStatus(cards.length + ' cards generated. Review them below, tweak anything you like, then click <strong>Save Slide</strong>.', 'success');
-                },
-                error: function () {
-                    $btn.prop('disabled', false).text('Generate');
-                    showStatus('Server error. Check your connection and try again.', 'error');
-                }
-            });
-        });
-
-        // Clear error style on input
-        $prompt.on('input', function () {
-            hideStatus();
-            $(this).css('border-color', '');
+        var el = $ta[0];
+        var start = el.selectionStart || 0;
+        var end = el.selectionEnd || 0;
+        el.value = el.value.slice(0, start) + text + el.value.slice(end);
+        el.selectionStart = el.selectionEnd = start + text.length;
+        el.focus();
+        $ta.trigger('input');
+    }
+    function enhance($ta, settings) {
+        var s = settings || C.codeEditor;
+        if (!s || !window.wp || !wp.codeEditor || $ta.data('cm')) { return; }
+        var inst = wp.codeEditor.initialize($ta, s);
+        if (!inst || !inst.codemirror) { return; }
+        var cm = inst.codemirror;
+        $ta.data('cm', cm);
+        cm.on('change', function () { cm.save(); onChange(); });
+    }
+    function syncEditors() {
+        $('#slidecrafterreborn_content textarea').each(function () {
+            var cm = $(this).data('cm');
+            if (cm) { cm.save(); }
         });
     }
 
-})(jQuery);
+    function serialize() {
+        syncEditors();
+        return $('#slidecrafterreborn_content, #slidecrafterreborn_settings')
+            .find(':input:not(.scr-ignore)')
+            .filter('[name]')
+            .serialize();
+    }
+    function payload(action) {
+        return serialize() + '&' + $.param({
+            action: action,
+            security: C.nonce,
+            post_id: C.postId || 0,
+            title: $('#title').val() || ''
+        });
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* dirty state + status                                                */
+    /* ------------------------------------------------------------------ */
+
+    function setStatus(kind, text) {
+        var $s = $('#scr-status');
+        $s.attr('data-kind', kind).text(text || '');
+        var $bar = $('#scr-savebar');
+        if (kind === 'dirty' || kind === 'error') {
+            $('#scr-savebar-text').text(text);
+            $bar.prop('hidden', false);
+        } else {
+            $bar.prop('hidden', true);
+        }
+    }
+    function markDirty() {
+        if (!state.dirty) {
+            state.dirty = true;
+            setStatus('dirty', T.unsaved);
+        }
+    }
+    function onChange() {
+        markDirty();
+        schedulePreview();
+    }
+
+    $(window).on('beforeunload', function (e) {
+        if (state.dirty) {
+            e.preventDefault();
+            e.returnValue = T.leave || '';
+            return e.returnValue;
+        }
+    });
+
+    /* ------------------------------------------------------------------ */
+    /* live preview (server-rendered with the real front-end renderer)     */
+    /* ------------------------------------------------------------------ */
+
+    function schedulePreview() {
+        clearTimeout(state.timer);
+        state.timer = setTimeout(refreshPreview, 350);
+    }
+
+    function refreshPreview() {
+        if (state.xhr) { state.xhr.abort(); }
+        var $panel = $('.scr-preview-panel');
+        var $mount = $('#scr-preview-mount');
+        $panel.addClass('is-loading');
+        $('.scr-preview-spinner').addClass('is-active');
+
+        state.xhr = $.post(C.ajaxUrl, payload('slidecrafterreborn_preview'))
+            .done(function (res) {
+                if (!res || !res.success) { return; }
+                var old = $mount.find('.scr-slider')[0];
+                var keep = 0;
+                if (old && old.__scr && old.__scr.swiper) { keep = old.__scr.swiper.realIndex || 0; }
+                if (old && window.SlideCrafterReborn) { SlideCrafterReborn.destroy(old); }
+                $mount.html(res.data.html);
+                var fresh = $mount.find('.scr-slider')[0];
+                if (fresh && window.SlideCrafterReborn) {
+                    var sw = SlideCrafterReborn.init(fresh);
+                    if (sw && keep && sw.slideToLoop) { sw.slideToLoop(keep, 0); }
+                }
+            })
+            .always(function (xhr, status) {
+                if (status === 'abort') { return; }
+                $panel.removeClass('is-loading');
+                $('.scr-preview-spinner').removeClass('is-active');
+            });
+    }
+
+    // Initialise the server-rendered first paint.
+    function bootPreview() {
+        var el = $('#scr-preview-mount .scr-slider')[0];
+        if (el && window.SlideCrafterReborn) { SlideCrafterReborn.init(el); }
+    }
+
+    $(document).on('click', '.scr-device', function () {
+        var $b = $(this);
+        $('.scr-device').removeClass('is-active').attr('aria-pressed', 'false');
+        $b.addClass('is-active').attr('aria-pressed', 'true');
+        $('.scr-preview-frame').attr('data-device', $b.data('device'));
+    });
+
+    /* ------------------------------------------------------------------ */
+    /* cards                                                               */
+    /* ------------------------------------------------------------------ */
+
+    function renumber() {
+        var $f = $fields();
+        $f.each(function (i) {
+            var $c = $(this);
+            $c.find('.scr-card-field__num').text(i + 1);
+            $c.find('.scr-card-textarea').attr('aria-label', (T.card || 'Card') + ' ' + (i + 1) + ' HTML');
+            $c.find('.scr-act-up').prop('disabled', i === 0);
+            $c.find('.scr-act-down').prop('disabled', i === $f.length - 1);
+            updateSummary($c);
+        });
+        $('#scr-card-count').text('(' + $f.length + ')');
+        $('#add-card').prop('disabled', $f.length >= (C.maxCards || 20));
+    }
+
+    function updateSummary($c) {
+        var text = stripTags(getVal($c.find('.scr-card-textarea')));
+        $c.find('.scr-card-field__summary').text(text ? text.slice(0, 70) : (T.emptyCard || ''));
+    }
+
+    function initCardField($c) {
+        var $ta = $c.find('.scr-card-textarea');
+        enhance($ta);
+        if (C.woo) { initProductSearch($c.find('.woo-product-search')); }
+    }
+
+    function addCard(html) {
+        if ($fields().length >= (C.maxCards || 20)) {
+            window.alert(T.maxCards);
+            return null;
+        }
+        var tpl = document.getElementById('scr-card-template');
+        var $c = $($.trim(tpl.innerHTML));
+        $cards().append($c);
+        initCardField($c);
+        if (html) { setVal($c.find('.scr-card-textarea'), html); }
+        renumber();
+        return $c;
+    }
+
+    $(document).on('click', '#add-card', function () {
+        var $c = addCard('');
+        if ($c) {
+            var $ta = $c.find('.scr-card-textarea');
+            var cm = $ta.data('cm');
+            if (cm) { cm.focus(); } else { $ta.focus(); }
+            onChange();
+        }
+    });
+
+    $cards().on('click', '.scr-act-remove', function () {
+        var $c = $(this).closest('.scr-card-field');
+        var hasContent = $.trim(getVal($c.find('.scr-card-textarea'))) !== '';
+        if (hasContent && !window.confirm(T.removeCard)) { return; }
+        if ($fields().length === 1) {
+            setVal($c.find('.scr-card-textarea'), '');
+        } else {
+            $c.remove();
+        }
+        renumber();
+        onChange();
+    });
+    $cards().on('click', '.scr-act-up', function () {
+        var $c = $(this).closest('.scr-card-field');
+        $c.prev('.scr-card-field').before($c);
+        renumber(); onChange();
+    });
+    $cards().on('click', '.scr-act-down', function () {
+        var $c = $(this).closest('.scr-card-field');
+        $c.next('.scr-card-field').after($c);
+        renumber(); onChange();
+    });
+    $cards().on('click', '.scr-act-duplicate', function () {
+        var $c = $(this).closest('.scr-card-field');
+        var $copy = addCard(getVal($c.find('.scr-card-textarea')));
+        if ($copy) { $c.after($copy); renumber(); onChange(); }
+    });
+    $cards().on('click', '.scr-act-collapse', function () {
+        toggleCollapse($(this).closest('.scr-card-field'));
+    });
+    $cards().on('click', '.scr-card-field__summary', function () {
+        toggleCollapse($(this).closest('.scr-card-field'));
+    });
+
+    function toggleCollapse($c, force) {
+        var collapse = typeof force === 'boolean' ? force : !$c.hasClass('is-collapsed');
+        $c.toggleClass('is-collapsed', collapse);
+        $c.find('.scr-act-collapse').attr('aria-expanded', collapse ? 'false' : 'true')
+            .find('.dashicons').toggleClass('dashicons-arrow-up', !collapse).toggleClass('dashicons-arrow-down', collapse);
+        updateSummary($c);
+        if (!collapse) {
+            var cm = $c.find('.scr-card-textarea').data('cm');
+            if (cm) { setTimeout(function () { cm.refresh(); }, 0); }
+        }
+    }
+    $(document).on('click', '.scr-act-collapse-all', function () { $fields().each(function () { toggleCollapse($(this), true); }); });
+    $(document).on('click', '.scr-act-expand-all', function () { $fields().each(function () { toggleCollapse($(this), false); }); });
+
+    $cards().on('input', '.scr-card-textarea', function () { onChange(); });
+
+    if ($.fn.sortable) {
+        $cards().sortable({
+            items: '> .scr-card-field',
+            handle: '.scr-card-field__handle',
+            axis: 'y',
+            tolerance: 'pointer',
+            placeholder: 'scr-card-field scr-card-field--placeholder',
+            forcePlaceholderSize: true,
+            update: function () { renumber(); onChange(); }
+        });
+    }
+
+    /* templates */
+    $cards().on('change', '.scr-tpl-select', function () {
+        var id = $(this).val();
+        $(this).val('');
+        var tpl = (C.templates || []).filter(function (t) { return t.id === id; })[0];
+        if (!tpl) { return; }
+        var $ta = $(this).closest('.scr-card-field').find('.scr-card-textarea');
+        if ($.trim(getVal($ta)) === '') { setVal($ta, tpl.html); } else { insertAtCursor($ta, '\n' + tpl.html + '\n'); }
+        onChange();
+    });
+
+    /* media library */
+    var mediaFrame;
+    $cards().on('click', '.scr-act-media', function () {
+        var $ta = $(this).closest('.scr-card-field').find('.scr-card-textarea');
+        if (!window.wp || !wp.media) { return; }
+        mediaFrame = wp.media({
+            title: T.chooseImage,
+            button: { text: T.useImage },
+            library: { type: 'image' },
+            multiple: false
+        });
+        mediaFrame.on('select', function () {
+            var a = mediaFrame.state().get('selection').first().toJSON();
+            var size = (a.sizes && (a.sizes.large || a.sizes.full)) || a;
+            var url = size.url;
+            var html = getVal($ta);
+            if (/<img\b[^>]*\bsrc\s*=/i.test(html)) {
+                // Replace the first image of the card, keep all its styling.
+                html = html.replace(/(<img\b[^>]*?\bsrc\s*=\s*)(["'])[^"']*\2/i, '$1$2' + url + '$2');
+                setVal($ta, html);
+            } else {
+                var tag = '<img src="' + url + '" alt="' + $('<div>').text(a.alt || '').html().replace(/"/g, '&quot;') + '" width="' + (size.width || '') + '" height="' + (size.height || '') + '" style="display:block;max-width:100%;height:auto;">';
+                insertAtCursor($ta, tag);
+            }
+            onChange();
+        });
+        mediaFrame.open();
+    });
+
+    /* WooCommerce product picker */
+    function initProductSearch($sel) {
+        if (!$sel.length || !$.fn.select2 || $sel.data('select2')) { return; }
+        var esc = function (s) { return $('<div>').text(s == null ? '' : String(s)).html(); };
+        $sel.select2({
+            width: '220px',
+            minimumInputLength: 2,
+            placeholder: T.searchProduct,
+            ajax: {
+                url: C.ajaxUrl, dataType: 'json', delay: 250,
+                data: function (p) { return { action: 'slidecrafterreborn_search_products', term: p.term, security: C.nonce }; },
+                processResults: function (res) {
+                    return { results: ((res && res.data) || []).map(function (i) { return { id: i.id, text: i.title, img: i.img, price: i.price }; }) };
+                }
+            },
+            templateResult: function (item) {
+                if (!item.id) { return item.text; }
+                return $('<div class="scr-product-opt">' + (item.img ? '<img src="' + encodeURI(item.img) + '" alt="">' : '') + '<div><strong>' + esc(item.text) + '</strong><br><small>' + esc(item.price) + '</small></div></div>');
+            }
+        }).on('select2:select', function (e) {
+            var $ta = $(this).closest('.scr-card-field').find('.scr-card-textarea');
+            var $self = $(this);
+            $.post(C.ajaxUrl, { action: 'slidecrafterreborn_get_product_html', product_id: e.params.data.id, security: C.nonce }, function (res) {
+                if (res && res.success) {
+                    insertAtCursor($ta, res.data.html);
+                    $self.val(null).trigger('change');
+                    onChange();
+                }
+            });
+        });
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* settings                                                            */
+    /* ------------------------------------------------------------------ */
+
+    function updateVisibility() {
+        var source = $('#source_type').val();
+        var dynamic = source !== 'manual';
+        $('#scr-cards-section').prop('hidden', dynamic);
+        $('#scr-ai-panel').prop('hidden', dynamic);
+        $('#scr-dynamic-settings').prop('hidden', !dynamic);
+        $('#scr-dynamic-settings .scr-only-posts').toggle(source === 'wp_posts');
+        $('#wp-posts-category-field').prop('hidden', $('#wp_post_type').val() !== 'post');
+
+        var single = !!SINGLE[$('#animation_type').val()];
+        $('#scr-spv-field select').prop('disabled', single).closest('.scr-spv__item').toggleClass('is-disabled', single);
+        $('#scr-spv-note').prop('hidden', !single).text(single ? T.oneAtATime : '');
+
+        $('#scr-autoplay-settings').prop('hidden', !$('#autoplay').is(':checked'));
+    }
+
+    $(document).on('input change', '#slidecrafterreborn_settings :input, #slidecrafterreborn_content #slide-custom-css, #title', function () {
+        if ($(this).hasClass('scr-ignore')) { return; }
+        updateVisibility();
+        onChange();
+    });
+
+    if ($.fn.wpColorPicker) {
+        $('.scr-color').wpColorPicker({
+            change: function (e, ui) { $(this).val(ui.color.toString()); setTimeout(onChange, 0); },
+            clear: function () { setTimeout(onChange, 0); }
+        });
+    }
+
+    if (C.codeEditorCss) { enhance($('#slide-custom-css'), C.codeEditorCss); }
+
+    /* ------------------------------------------------------------------ */
+    /* save                                                                */
+    /* ------------------------------------------------------------------ */
+
+    function save() {
+        if (state.saving) { return; }
+        var manual = $('#source_type').val() === 'manual';
+        var hasCard = false;
+        $fields().each(function () { if ($.trim(getVal($(this).find('.scr-card-textarea'))) !== '') { hasCard = true; } });
+        if (manual && !hasCard) {
+            setStatus('error', T.noCards);
+            return;
+        }
+        state.saving = true;
+        $('#save-slide, .scr-savebar__btn').prop('disabled', true);
+        setStatus('saving', T.saving);
+
+        $.post(C.ajaxUrl, payload('slidecrafterreborn_save_slide'))
+            .done(function (res) {
+                if (res && res.success) {
+                    C.postId = res.data.id;
+                    $('#slide-shortcode').val(res.data.shortcode).data('post-id', res.data.id);
+                    if (res.data.title && !$('#title').val()) { $('#title').val(res.data.title); $('#title-prompt-text').addClass('screen-reader-text'); }
+                    state.dirty = false;
+                    var now = new Date();
+                    setStatus('saved', T.saved + ' · ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+                    if (window.wp && wp.a11y) { wp.a11y.speak(T.saved); }
+                } else {
+                    var msg = res && res.data && res.data.message;
+                    setStatus('error', msg || T.saveError);
+                }
+            })
+            .fail(function (xhr) {
+                var msg = xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message;
+                setStatus('error', msg || T.saveError);
+            })
+            .always(function () {
+                state.saving = false;
+                $('#save-slide, .scr-savebar__btn').prop('disabled', false);
+            });
+    }
+
+    $(document).on('click', '#save-slide, .scr-savebar__btn', function (e) { e.preventDefault(); save(); });
+    $('#post').on('submit', function (e) { e.preventDefault(); save(); });
+    $(document).on('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 's') {
+            e.preventDefault();
+            save();
+        }
+    });
+
+    $(document).on('click', '#copy-shortcode', function (e) {
+        e.preventDefault();
+        var $btn = $(this);
+        var text = $('#slide-shortcode').val();
+        var ok = function () {
+            var html = $btn.html();
+            $btn.html('<span class="dashicons dashicons-yes" style="color:#00a32a"></span>');
+            setTimeout(function () { $btn.html(html); }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(ok);
+        } else {
+            $('#slide-shortcode').trigger('select');
+            document.execCommand('copy');
+            ok();
+        }
+    });
+
+    /* ------------------------------------------------------------------ */
+    /* AI                                                                  */
+    /* ------------------------------------------------------------------ */
+
+    function initAi() {
+        var $btn = $('#scr-ai-generate');
+        if (!$btn.length) { return; }
+        var $prompt = $('#scr-ai-prompt');
+        var $status = $('#scr-ai-status');
+        function show(msg, kind, html) {
+            $status.prop('hidden', false).attr('class', 'scr-ai__status is-' + kind);
+            if (html) { $status.html(msg); } else { $status.text(msg); }
+        }
+        $btn.on('click', function () {
+            var prompt = $.trim($prompt.val());
+            if (!prompt) { $prompt.trigger('focus'); show(T.aiPromptFirst, 'error'); return; }
+            var hasContent = false;
+            $fields().each(function () { if ($.trim(getVal($(this).find('.scr-card-textarea'))) !== '') { hasContent = true; } });
+            if (hasContent && !window.confirm(T.aiReplace)) { return; }
+
+            $btn.prop('disabled', true).text(T.aiGenerating);
+            show(T.aiWorking, 'loading');
+            $.post(C.ajaxUrl, {
+                action: 'slidecrafterreborn_generate_cards_ai',
+                security: C.nonce,
+                prompt: prompt,
+                card_count: parseInt($('#scr-ai-count').val(), 10) || 4
+            }).done(function (res) {
+                if (!res || !res.success) {
+                    var d = (res && res.data) || {};
+                    show(d.code === 'no_connector' ? T.aiNoConnector : (d.message || T.aiError), 'error');
+                    return;
+                }
+                var cards = res.data.cards || [];
+                if (!cards.length) { show(T.aiEmpty, 'error'); return; }
+                $fields().remove();
+                cards.forEach(function (html) { addCard(html); });
+                renumber();
+                onChange();
+                show(T.aiDone.replace('%d', cards.length), 'success');
+            }).fail(function () {
+                show(T.aiServerError, 'error');
+            }).always(function () {
+                $btn.prop('disabled', false).text(T.aiGenerate);
+            });
+        });
+        $prompt.on('input', function () { $status.prop('hidden', true); });
+        $prompt.on('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $btn.trigger('click'); } });
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* boot                                                                */
+    /* ------------------------------------------------------------------ */
+
+    $(function () {
+        $fields().each(function () { initCardField($(this)); });
+        renumber();
+        updateVisibility();
+        bootPreview();
+        initAi();
+        setStatus('saved', '');
+        $('#scr-status').text('');
+    });
+}(jQuery));

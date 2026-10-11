@@ -1,52 +1,28 @@
 # Slide Crafter Reborn — User Guide
 
-*Version 1.7.0*
-
-Slide Crafter Reborn builds responsive carousels (Swiper) as a WordPress custom post type. You author slides in **Slides**, then place them with a shortcode or a Gutenberg block.
+*Version 2.0.0*
 
 ## Create a slider
+1. **Slides → Add New Slide**, give it a title.
+2. Pick a **data source**: manual HTML cards, latest WordPress posts, or WooCommerce featured products.
+3. Add cards. Use **Insert a template** for a ready-made card, **Image** to pick a picture from the media library (it replaces the card's first image, or inserts one), drag the handle to reorder.
+4. Adjust the settings in the sidebar. The **live preview** is rendered by the same code as the public site; use the Desktop / Tablet / Mobile buttons to check each layout.
+5. **Save slider** (or Ctrl/⌘ + S). Copy the shortcode, or use the *Slide Crafter* block.
 
-1. Go to **Slides → Add New Slide**.
-2. Set the title (this is the slide’s name in the admin and the carousel’s accessible label).
-3. Choose a **data source** in the sidebar:
-   - *Manual (HTML)* — up to 10 cards you write (or generate with AI if the WordPress AI plugin is connected).
-   - *WordPress Posts (dynamic)* — latest posts of a public type, with count, order, and optional category slug.
-   - *Featured Products* — if WooCommerce is active.
-4. Adjust slides per view, spacing, loop, pagination, arrows, autoplay, speed, and animation (slide / fade / cube).
-5. Save. Copy the shortcode from the sidebar or the Slides list column.
+## Responsive behaviour
+Cards per view is set separately for desktop, tablet and mobile. Breakpoints follow the **width of the slider itself** (under 560 px = mobile, 560–899 px = tablet), so a slider in a narrow column behaves like on a small screen. Effects that show one card at a time (fade, cube, flip, stacked cards) always show exactly one.
 
-The real-time preview above the cards uses the same Swiper instance as before; it is not a separate engine.
-
-## Insert on the front-end
-
-**Shortcode** (unchanged):
-
-`[slidecrafterreborn_slide id="123"]`
-
-**Block:** in the editor, insert **Slide Crafter** and pick the slide. The block is dynamic: it renders that shortcode. If you leave the selector empty, nothing is output.
-
-## Images and performance
-
-Images inside cards that do not already set `loading` get `loading="lazy"` and `decoding="async"`. The first visible slides (according to “slides per view”) use `loading="eager"` so the first screen is not delayed. Swiper’s own files are the same 8.4.7 bundle as 1.6.0.
-
-## Accessibility
-
-- The carousel is a labelled `region` with prev/next `aria-label`s.
-- Arrow keys work when the slider is in view (Swiper keyboard module).
-- If the visitor has **prefers-reduced-motion: reduce**, autoplay does not run. They can still change slides with arrows, pagination, or the keyboard.
+## Looks
+*Clean*, *Classic* (the original framed look, kept for existing sliders) and *Dark*. Pick an accent colour, or restyle from your theme:
+```css
+.scr-slider { --scr-accent: #c2185b; --scr-radius: 8px; }
+```
 
 ## Custom CSS
+Rules apply inside the cards of that slider only. `.title { color: red; }` styles `.title` inside each card; `& { border-radius: 16px; }` (or plain declarations) styles the card wrapper. Only a whitelist of properties is accepted (shown under the field).
 
-The “Custom CSS (Restricted)” field only allows a short list of properties (color, spacing, borders, etc.). It is applied to `.swiper-slide` for that slider.
+## Accessibility
+Labelled region, native arrow buttons, keyboard arrows when the slider has focus, autoplay pauses on hover / focus / when off-screen and has a pause button; it is disabled when the visitor prefers reduced motion.
 
-## AI cards
-
-When the WordPress **AI** plugin has a connector, a Generate panel appears above the card editor. Describe the slider; generated HTML is sanitized like manual cards.
-
-## Frequently asked questions
-
-**Can I use two sliders on one page?** Yes — each shortcode/block instance has its own unique Swiper id.
-
-**Why is autoplay off on my laptop?** Check the OS “reduce motion” setting.
-
-**Did you replace Swiper?** No. 1.7.0 only adds attributes, ARIA, keyboard/a11y flags, and a reduced-motion check around the existing init.
+## Developers
+Filters: `slidecrafterreborn_max_cards`, `slidecrafterreborn_cards`, `slidecrafterreborn_slider_config`, `slidecrafterreborn_card_allowed_html`, `slidecrafterreborn_allowed_css_properties`. JS: `SlideCrafterReborn.init(el)`, `.destroy(el)`, `.initAll(context)`.

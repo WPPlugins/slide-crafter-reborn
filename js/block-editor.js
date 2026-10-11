@@ -1,62 +1,69 @@
-(function (blocks, element, i18n, blockEditor, components) {
-    var registerBlockType = blocks.registerBlockType;
-    var createElement     = element.createElement;
-    var __                = i18n.__;
-    var InspectorControls = blockEditor.InspectorControls;
-    var useBlockProps     = blockEditor.useBlockProps
-        ? blockEditor.useBlockProps
-        : function () { return {}; };
-    var PanelBody         = components.PanelBody;
-    var SelectControl     = components.SelectControl;
-    var data              = window.slidecrafterrebornBlock || { slides: [], editUrl: '' };
+(function (wp) {
+    'use strict';
 
-    function slideOptions() {
-        var opts = [{ label: __('Select a slider…', 'slide-crafter-reborn'), value: '' }];
+    var el = wp.element.createElement;
+    var Fragment = wp.element.Fragment;
+    var __ = wp.i18n.__;
+    var blockEditor = wp.blockEditor || wp.editor;
+    var components = wp.components;
+    var ServerSideRender = wp.serverSideRender;
+    var data = window.slidecrafterrebornBlock || { slides: [], editUrl: '', newUrl: '', listUrl: '' };
+
+    function slideOptions(includeEmpty) {
+        var opts = includeEmpty ? [{ label: __('Select a slider…', 'slide-crafter-reborn'), value: '' }] : [];
         (data.slides || []).forEach(function (slide) {
             opts.push({ label: slide.title + ' (#' + slide.id + ')', value: slide.id });
         });
         return opts;
     }
 
-    registerBlockType('slide-crafter-reborn/slider', {
+    wp.blocks.registerBlockType('slide-crafter-reborn/slider', {
         edit: function (props) {
             var slideId = props.attributes.slideId || '';
-            var blockProps = useBlockProps({ className: 'slidecrafterreborn-block-placeholder' });
-            var selected = (data.slides || []).filter(function (s) { return String(s.id) === String(slideId); })[0];
+            var blockProps = blockEditor.useBlockProps();
+            var hasSlides = (data.slides || []).length > 0;
 
-            return createElement(
-                'div',
-                blockProps,
-                createElement(
-                    InspectorControls,
-                    null,
-                    createElement(
-                        PanelBody,
-                        { title: __('Slider', 'slide-crafter-reborn'), initialOpen: true },
-                        createElement(SelectControl, {
-                            label: __('Slide to display', 'slide-crafter-reborn'),
-                            value: slideId,
-                            options: slideOptions(),
-                            onChange: function (value) {
-                                props.setAttributes({ slideId: value });
-                            }
-                        })
-                    )
-                ),
-                createElement('p', null,
-                    createElement('strong', null, __('Slide Crafter Reborn', 'slide-crafter-reborn'))
-                ),
-                selected
-                    ? createElement('p', { className: 'description' },
-                        __('Front-end preview: ', 'slide-crafter-reborn') + selected.title)
-                    : createElement('p', { className: 'description' },
-                        __('Choose a slider in the block sidebar. Create sliders under Slides.', 'slide-crafter-reborn')),
-                createElement(SelectControl, {
-                    label: __('Slide', 'slide-crafter-reborn'),
+            var picker = hasSlides
+                ? el(components.SelectControl, {
+                    label: __('Slide to display', 'slide-crafter-reborn'),
                     value: slideId,
-                    options: slideOptions(),
-                    onChange: function (value) {
-                        props.setAttributes({ slideId: value });
+                    options: slideOptions(true),
+                    onChange: function (value) { props.setAttributes({ slideId: value }); }
+                })
+                : null;
+
+            var sidebar = el(blockEditor.InspectorControls, null,
+                el(components.PanelBody, { title: __('Slider', 'slide-crafter-reborn'), initialOpen: true },
+                    picker,
+                    slideId ? el('p', null, el(components.ExternalLink, { href: data.editUrl + slideId }, __('Edit this slider', 'slide-crafter-reborn'))) : null,
+                    el('p', null, el(components.ExternalLink, { href: data.newUrl }, __('Create a new slider', 'slide-crafter-reborn')))
+                )
+            );
+
+            if (!slideId) {
+                return el('div', blockProps,
+                    sidebar,
+                    el(components.Placeholder, {
+                        icon: 'images-alt2',
+                        label: __('Slide Crafter', 'slide-crafter-reborn'),
+                        instructions: hasSlides
+                            ? __('Choose which slider to display.', 'slide-crafter-reborn')
+                            : __('You have not created any slider yet.', 'slide-crafter-reborn')
+                    },
+                        picker,
+                        el(components.Button, { variant: hasSlides ? 'tertiary' : 'primary', href: data.newUrl, target: '_blank', rel: 'noopener' },
+                            __('Create a slider', 'slide-crafter-reborn'))
+                    )
+                );
+            }
+
+            return el('div', blockProps,
+                sidebar,
+                el(ServerSideRender, {
+                    block: 'slide-crafter-reborn/slider',
+                    attributes: props.attributes,
+                    EmptyResponsePlaceholder: function () {
+                        return el(components.Placeholder, { icon: 'images-alt2', label: __('Slide Crafter', 'slide-crafter-reborn'), instructions: __('This slider is empty or unavailable.', 'slide-crafter-reborn') });
                     }
                 })
             );
@@ -65,10 +72,4 @@
             return null;
         }
     });
-}(
-    window.wp.blocks,
-    window.wp.element,
-    window.wp.i18n,
-    window.wp.blockEditor || window.wp.editor,
-    window.wp.components
-));
+}(window.wp));

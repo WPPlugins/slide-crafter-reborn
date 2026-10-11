@@ -48,6 +48,7 @@ add_action( 'wp_ajax_slidecrafterreborn_generate_cards_ai', function () {
 
     $full_prompt = "You are an HTML card generator for a WordPress slider plugin.
 Create exactly {$card_count} slider cards about: {$prompt}
+Write all visible text in this language: " . get_locale() . ".
 
 Return ONLY a valid JSON array of strings, no markdown, no explanation, no backticks, no surrounding text.
 Each element of the array is a self-contained HTML string for one slider card.
@@ -93,18 +94,10 @@ Respond with the JSON array only.";
         ] );
     }
 
-    // Sanitize each card
-    $allowed_html = wp_kses_allowed_html( 'post' );
-    foreach ( [ 'div', 'a', 'span', 'img', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'em', 'strong' ] as $tag ) {
-        $allowed_html[ $tag ] = [
-            'style' => true, 'class' => true, 'id' => true,
-            'href'  => true, 'src'   => true, 'alt' => true,
-            'target'=> true, 'rel'   => true, 'title' => true,
-        ];
-    }
-    $cards = array_map( function( $card ) use ( $allowed_html ) {
-        return wp_kses( (string) $card, $allowed_html );
-    }, array_slice( $cards, 0, 10 ) );
+    // Sanitize each card with the same pipeline as manual cards.
+    $cards = array_values( array_filter( array_map( function ( $card ) {
+        return slidecrafterreborn_sanitize_card_html( is_scalar( $card ) ? (string) $card : '' );
+    }, array_slice( $cards, 0, 10 ) ) ) );
 
     wp_send_json_success( [ 'cards' => $cards ] );
 } );

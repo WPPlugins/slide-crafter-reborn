@@ -1,0 +1,566 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Slide Crafter Reborn 2.0.0\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "%d cards generated. Review them below, tweak anything you like, then save."
+msgstr ""
+
+msgid "%s (copy)"
+msgstr ""
+
+msgid "(empty card)"
+msgstr ""
+
+msgid "A short description that makes people want to read more."
+msgstr ""
+
+msgid "AI request failed: %s"
+msgstr ""
+
+msgid "Accent color"
+msgstr ""
+
+msgid "Add New Slide"
+msgstr ""
+
+msgid "Add a WooCommerce product"
+msgstr ""
+
+msgid "Add a card"
+msgstr ""
+
+msgid "All Slides"
+msgstr ""
+
+msgid "Allowed properties:"
+msgstr ""
+
+msgid "An excellent service, I recommend it without hesitation."
+msgstr ""
+
+msgid "At least one card is required."
+msgstr ""
+
+msgid "Autoplay"
+msgstr ""
+
+msgid "Behavior"
+msgstr ""
+
+msgid "Big announcement"
+msgstr ""
+
+msgid "Button label"
+msgstr ""
+
+msgid "Call to action panel"
+msgstr ""
+
+msgid "Card"
+msgstr ""
+
+msgid "Card HTML"
+msgstr ""
+
+msgid "Card alignment"
+msgstr ""
+
+msgid "Cards"
+msgstr ""
+
+msgid "Cards per view"
+msgstr ""
+
+msgid "Category (optional)"
+msgstr ""
+
+msgid "Category slug(s), comma separated. Leave blank for all."
+msgstr ""
+
+msgid "Centered"
+msgstr ""
+
+msgid "Choose an image"
+msgstr ""
+
+msgid "Choose which slider to display."
+msgstr ""
+
+msgid "Classic (framed)"
+msgstr ""
+
+msgid "Clean (no frame)"
+msgstr ""
+
+msgid "Collapse / expand"
+msgstr ""
+
+msgid "Collapse all"
+msgstr ""
+
+msgid "Collapse card"
+msgstr ""
+
+msgid "Content"
+msgstr ""
+
+msgid "Copied!"
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "Copy to clipboard"
+msgstr ""
+
+msgid "Could not save. Please try again."
+msgstr ""
+
+msgid "Coverflow"
+msgstr ""
+
+msgid "Create a new slider"
+msgstr ""
+
+msgid "Create a slider"
+msgstr ""
+
+msgid "Cube"
+msgstr ""
+
+msgid "Custom CSS (restricted)"
+msgstr ""
+
+msgid "Customer"
+msgstr ""
+
+msgid "Dark"
+msgstr ""
+
+msgid "Data source"
+msgstr ""
+
+msgid "Date modified"
+msgstr ""
+
+msgid "Date published"
+msgstr ""
+
+msgid "Delay between slides (ms)"
+msgstr ""
+
+msgid "Describe what you want in the slider first — be as specific as you like."
+msgstr ""
+
+msgid "Describe your slider in plain language — the AI writes the HTML cards for you."
+msgstr ""
+
+msgid "Desktop"
+msgstr ""
+
+msgid "Drag to reorder"
+msgstr ""
+
+msgid "Duplicate"
+msgstr ""
+
+msgid "Duplicate card"
+msgstr ""
+
+msgid "Each rule is applied inside the cards of this slider only. Use & (or declarations without a selector) to style the card wrapper itself."
+msgstr ""
+
+msgid "Edit Slide"
+msgstr ""
+
+msgid "Edit this slider"
+msgstr ""
+
+msgid "Effect"
+msgstr ""
+
+msgid "Endless loop"
+msgstr ""
+
+msgid "Expand all"
+msgstr ""
+
+msgid "Explain the offer in a sentence or two."
+msgstr ""
+
+msgid "Fade"
+msgstr ""
+
+msgid "Featured products (WooCommerce)"
+msgstr ""
+
+msgid "Find the AI plugin"
+msgstr ""
+
+msgid "Flip"
+msgstr ""
+
+msgid "Generate"
+msgstr ""
+
+msgid "Generate cards with AI"
+msgstr ""
+
+msgid "Generating…"
+msgstr ""
+
+msgid "Get started"
+msgstr ""
+
+msgid "Go to slide {{index}}"
+msgstr ""
+
+msgid "Hide the page being viewed"
+msgstr ""
+
+msgid "Image"
+msgstr ""
+
+msgid "Image + text + button"
+msgstr ""
+
+msgid "Image with text overlay"
+msgstr ""
+
+msgid "Insert a template"
+msgstr ""
+
+msgid "Insert a template…"
+msgstr ""
+
+msgid "Install and activate the WordPress \"AI\" plugin, then go to Settings → Connectors and add an API key (OpenAI, Anthropic, or Google AI). Once that is done, a Generate button appears here to create all your cards from a single sentence."
+msgstr ""
+
+msgid "Invalid or missing slide ID."
+msgstr ""
+
+msgid "Latest: %s"
+msgstr ""
+
+msgid "Layout"
+msgstr ""
+
+msgid "Learn more"
+msgstr ""
+
+msgid "Live preview"
+msgstr ""
+
+msgid "Look"
+msgstr ""
+
+msgid "Manual (HTML cards)"
+msgstr ""
+
+msgid "Marie Dupont"
+msgstr ""
+
+msgid "Maximum %d cards allowed."
+msgstr ""
+
+msgid "Mobile"
+msgstr ""
+
+msgid "Move down"
+msgstr ""
+
+msgid "Move to Trash"
+msgstr ""
+
+msgid "Move up"
+msgstr ""
+
+msgid "Navigation arrows"
+msgstr ""
+
+msgid "New Slide"
+msgstr ""
+
+msgid "Newest first"
+msgstr ""
+
+msgid "Next slide"
+msgstr ""
+
+msgid "No AI connector configured. Go to Settings → Connectors, add an API key, then come back here."
+msgstr ""
+
+msgid "No AI connector is configured or ready. Please go to Settings → Connectors."
+msgstr ""
+
+msgid "No AI connector is configured. Please set one up in Settings → Connectors."
+msgstr ""
+
+msgid "No cards defined for this slide."
+msgstr ""
+
+msgid "No slides found in the Trash."
+msgstr ""
+
+msgid "No slides found."
+msgstr ""
+
+msgid "Nothing to display yet."
+msgstr ""
+
+msgid "Number of cards"
+msgstr ""
+
+msgid "Oldest first"
+msgstr ""
+
+msgid "One line to tell the story."
+msgstr ""
+
+msgid "Or add the “Slide Crafter” block in the editor."
+msgstr ""
+
+msgid "Order"
+msgstr ""
+
+msgid "Order by"
+msgstr ""
+
+msgid "Pagination dots"
+msgstr ""
+
+msgid "Pause autoplay"
+msgstr ""
+
+msgid "Pause on hover"
+msgstr ""
+
+msgid "Permission denied."
+msgstr ""
+
+msgid "Please describe what you want in your slider."
+msgstr ""
+
+msgid "Post type"
+msgstr ""
+
+msgid "Preview size"
+msgstr ""
+
+msgid "Previous slide"
+msgstr ""
+
+msgid "Random"
+msgstr ""
+
+msgid "Read more"
+msgstr ""
+
+msgid "Remove card"
+msgstr ""
+
+msgid "Remove this card?"
+msgstr ""
+
+msgid "Sale"
+msgstr ""
+
+msgid "Same height"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Save slider"
+msgstr ""
+
+msgid "Saved"
+msgstr ""
+
+msgid "Saving…"
+msgstr ""
+
+msgid "Search Slides"
+msgstr ""
+
+msgid "Search for a product…"
+msgstr ""
+
+msgid "Select a slider…"
+msgstr ""
+
+msgid "Server error. Check your connection and try again."
+msgstr ""
+
+msgid "Setup needed"
+msgstr ""
+
+msgid "Shortcode"
+msgstr ""
+
+msgid "Show a pause button"
+msgstr ""
+
+msgid "Show the excerpt"
+msgstr ""
+
+msgid "Simple text"
+msgstr ""
+
+msgid "Slide"
+msgstr ""
+
+msgid "Slide #%d"
+msgstr ""
+
+msgid "Slide %d"
+msgstr ""
+
+msgid "Slide Crafter"
+msgstr ""
+
+msgid "Slide to display"
+msgstr ""
+
+msgid "Slider"
+msgstr ""
+
+msgid "Slider content"
+msgstr ""
+
+msgid "Slider settings"
+msgstr ""
+
+msgid "Slides"
+msgstr ""
+
+msgid "Something went wrong. Try again."
+msgstr ""
+
+msgid "Space between cards (px)"
+msgstr ""
+
+msgid "Stacked cards"
+msgstr ""
+
+msgid "Start autoplay"
+msgstr ""
+
+msgid "Style"
+msgstr ""
+
+msgid "Tablet"
+msgstr ""
+
+msgid "Testimonial"
+msgstr ""
+
+msgid "The AI is crafting your cards… this usually takes 5–15 seconds."
+msgstr ""
+
+msgid "The AI returned an unexpected response. Please try again."
+msgstr ""
+
+msgid "The AI returned empty cards. Try rephrasing your description."
+msgstr ""
+
+msgid "The preview could not be refreshed."
+msgstr ""
+
+msgid "The slider updates automatically as you publish new content."
+msgstr ""
+
+msgid "This effect shows one card at a time."
+msgstr ""
+
+msgid "This is the first slide"
+msgstr ""
+
+msgid "This is the last slide"
+msgstr ""
+
+msgid "This replaces the cards you already have. Continue?"
+msgstr ""
+
+msgid "This slide is in the trash."
+msgstr ""
+
+msgid "This slider is empty or unavailable."
+msgstr ""
+
+msgid "Tip: Ctrl/⌘ + S"
+msgstr ""
+
+msgid "Title (A–Z)"
+msgstr ""
+
+msgid "Top"
+msgstr ""
+
+msgid "Unsaved changes"
+msgstr ""
+
+msgid "Up to %d cards. HTML and inline styles are supported."
+msgstr ""
+
+msgid "Use this image"
+msgstr ""
+
+msgid "View Slide"
+msgstr ""
+
+msgid "View product"
+msgstr ""
+
+msgid "What should be in the slider?"
+msgstr ""
+
+msgid "WooCommerce products"
+msgstr ""
+
+msgid "WordPress posts (dynamic)"
+msgstr ""
+
+msgid "Write your content here. HTML is welcome."
+msgstr ""
+
+msgid "You are not allowed to create slides."
+msgstr ""
+
+msgid "You are not allowed to duplicate this slide."
+msgstr ""
+
+msgid "You are not allowed to edit this slide."
+msgstr ""
+
+msgid "You have not created any slider yet."
+msgstr ""
+
+msgid "You have unsaved changes."
+msgstr ""
+
+msgid "Your title"
+msgstr ""
+
+msgid "e.g. 4 cards about our best hiking boots, with image, title and short description"
+msgstr ""
+
+msgid "e.g. news, events"
+msgstr ""
+
+msgid "slide"
+msgstr ""
+
+msgid "{{index}} / {{slidesLength}}"
+msgstr ""
+
+msgid "%d card"
+msgid_plural "%d cards"
+msgstr[0] ""
+msgstr[1] ""
+

@@ -1,12 +1,12 @@
 {
   "$schema": "https://schemas.wp.org/trunk/block.json",
-  "apiVersion": 2,
+  "apiVersion": 3,
   "name": "slide-crafter-reborn/slider",
   "title": "Slide Crafter",
   "category": "widgets",
   "icon": "images-alt2",
   "description": "Insert a Slide Crafter Reborn slider. Choose a slide created under Slides.",
-  "keywords": [ "slider", "carousel", "swiper" ],
+  "keywords": [ "slider", "carousel", "swiper", "slideshow" ],
   "textdomain": "slide-crafter-reborn",
   "attributes": {
     "slideId": {
@@ -16,8 +16,10 @@
   },
   "supports": {
     "html": false,
-    "align": [ "wide", "full" ]
+    "align": [ "wide", "full" ],
+    "spacing": { "margin": true }
   },
   "editorScript": "slidecrafterreborn-block-editor",
-  "editorStyle": "slidecrafterreborn-block-editor-style"
+  "style": "slidecrafterreborn-frontend",
+  "viewScript": "slidecrafterreborn-frontend"
 }
