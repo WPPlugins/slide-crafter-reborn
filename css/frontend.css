@@ -432,3 +432,13 @@
         animation: none !important;
     }
 }
+
+/*
+ * Block wrapper: when the block sits in a flex/grid parent (Group, Columns…) the wrapper has no
+ * definite width, so Swiper measured a runaway width. Give it a definite, shrinkable width.
+ */
+.wp-block-slide-crafter-reborn-slider {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}

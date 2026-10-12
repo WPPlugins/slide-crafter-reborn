@@ -5,7 +5,7 @@ Donate link: https://donorbox.org/wordpress-plugins
 Tags: slider, carousel, responsive, posts, dynamic
 Requires at least: 6.3
 Tested up to: 7.1
-Stable tag: 2.0.0
+Stable tag: 2.0.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -45,6 +45,10 @@ Images in the first visible slides (based on “slides per view”) load eagerly
 Card HTML is passed through `wp_kses_post`. Custom CSS is restricted to a property allow-list.
 
 == Changelog ==
+= 2.0.1 =
+* Fix: the Slider block no longer collapses or overflows when placed inside a flex/grid parent (Group, Columns): its wrapper now has a definite, shrinkable width.
+* Fix: Plugin Check findings (output escaping note, load_plugin_textdomain, tax_query, post__not_in).
+
 = 2.0.0 =
 October 2026 — major rework of the display engine and of the editor.
 * Fix: fade, cube (and now flip / stacked cards) are pinned to one card at every breakpoint. Before, tablet breakpoints forced two cards per view, which made cards overlap.
