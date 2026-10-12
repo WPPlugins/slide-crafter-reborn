@@ -5,7 +5,7 @@ Donate link: https://donorbox.org/wordpress-plugins
 Tags: slider, carousel, responsive, posts, dynamic
 Requires at least: 6.3
 Tested up to: 7.1
-Stable tag: 2.0.1
+Stable tag: 2.1.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -17,11 +17,12 @@ Create responsive sliders with a custom post type, shortcode, or Gutenberg block
 - **WordPress Posts Source**: Pull any public post type (posts, pages, custom types) into a fully dynamic slider — content updates automatically as you publish. Filter by category, choose ordering, and set the post count. No HTML required.
 - **Parametric Customization**: Configure slides per view, spacing, loop, pagination, navigation, autoplay, speed, animation type, and custom CSS.
 - **Responsive Sliders**: Powered by Swiper, ensuring compatibility across devices.
-- **Dynamic Cards**: Add up to 10 cards with a user-friendly repeater interface.
+- **Dynamic Cards**: Add up to 20 cards with a user-friendly repeater interface.
 - **WooCommerce Integration**: Automatically pull featured products into a slider.
 - **Shortcode and block**: `[slidecrafterreborn_slide id="X"]` still works. From 1.7.0 you can also insert the **Slide Crafter** Gutenberg block and pick a slider.
 - **Accessibility**: Keyboard navigation, labelled controls, and autoplay that pauses when the visitor prefers reduced motion.
 - **Lazy-loaded images**: Off-screen slide images use `loading="lazy"` so the first visible slides load first.
+- **Export / import**: Download a slider as a zip (settings, cards, and its media-library images) and import it as a new slider on another site.
 
 == Installation ==
 1. Upload the `slide-crafter-reborn` folder to `/wp-content/plugins/`.
@@ -30,7 +31,10 @@ Create responsive sliders with a custom post type, shortcode, or Gutenberg block
 
 == Frequently Asked Questions ==
 = How do I customize sliders? =
-Open a slide under **Slides**. The settings sidebar controls slides per view, spacing, loop, pagination, navigation, autoplay, speed, and animation. Add up to 10 HTML cards (or use Posts / WooCommerce as the data source).
+Open a slide under **Slides**. The settings sidebar controls slides per view, spacing, loop, pagination, navigation, autoplay, speed, and animation. Add up to 20 HTML cards (or use Posts / WooCommerce as the data source).
+
+= How do I copy a slider to another site? =
+Open the slider and click **Export**. On the other site, open **Slides** and use **Import a slider**. A new slider is created, with the images that this site accepts. SVG files are included in the zip; if the site blocks SVG uploads, those names are listed so you can replace them.
 
 = How do I put a slider on a page? =
 Use `[slidecrafterreborn_slide id="123"]` (the ID is shown in the Slides list and in the editor) or add the **Slide Crafter** block and choose that slide.
@@ -45,6 +49,10 @@ Images in the first visible slides (based on “slides per view”) load eagerly
 Card HTML is passed through `wp_kses_post`. Custom CSS is restricted to a property allow-list.
 
 == Changelog ==
+= 2.1.0 =
+* New: export a slider as a zip (settings, cards, and the media-library images used in the cards) from the slider screen or the slides list.
+* New: import that zip from the slides list. A new slider is created. An image already in the library with the same bytes is reused. SVG is included; if this site refuses it, the file name is listed. Posts and products copy the settings only.
+
 = 2.0.1 =
 * Fix: the Slider block no longer collapses or overflows when placed inside a flex/grid parent (Group, Columns): its wrapper now has a definite, shrinkable width.
 * Fix: Plugin Check findings (output escaping note, load_plugin_textdomain, tax_query, post__not_in).

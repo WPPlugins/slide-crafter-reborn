@@ -3,7 +3,7 @@
  * Plugin Name: Slide Crafter Reborn
  * Plugin URI: https://github.com/tlloancy/slide-crafter-reborn
  * Description: Create responsive slider carousels with dynamic cards, real-time preview, shortcode, and a Gutenberg block.
- * Version: 2.0.1
+ * Version: 2.1.0
  * Author: Thomas Lloancy
  * Author URI: https://github.com/tlloancy
  * License: GPL-2.0-or-later
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('SLIDECRAFTERREBORN_VERSION')) {
-    define('SLIDECRAFTERREBORN_VERSION', '2.0.1');
+    define('SLIDECRAFTERREBORN_VERSION', '2.1.0');
 }
 if (!defined('SLIDECRAFTERREBORN_URL')) {
     define('SLIDECRAFTERREBORN_URL', plugin_dir_url(__FILE__));
@@ -63,6 +63,7 @@ require_once SLIDECRAFTERREBORN_DIR . 'includes/ai-integration.php';
 if (is_admin()) {
     require_once SLIDECRAFTERREBORN_DIR . 'includes/meta-boxes.php';
     require_once SLIDECRAFTERREBORN_DIR . 'includes/list-table.php';
+    require_once SLIDECRAFTERREBORN_DIR . 'includes/portability.php';
 }
 
 function slidecrafterreborn_load_textdomain() {

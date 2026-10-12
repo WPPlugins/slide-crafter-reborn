@@ -1,6 +1,6 @@
 # Slide Crafter Reborn — User Guide
 
-*Version 2.0.0*
+*Version 2.1.0*
 
 ## Create a slider
 1. **Slides → Add New Slide**, give it a title.
@@ -17,6 +17,11 @@ Cards per view is set separately for desktop, tablet and mobile. Breakpoints fol
 ```css
 .scr-slider { --scr-accent: #c2185b; --scr-radius: 8px; }
 ```
+
+## Move a slider
+On the slider screen, or with **Export** on the slides list, a `.zip` is downloaded: the settings, the cards, and the media-library images referenced in the cards (`src` and `srcset`). An external address stays an address; it is not downloaded.
+
+On the slides list, **Import a slider** reads that file and creates a new slider. An image already in the library (same bytes) is reused. If the site refuses a file, which is the default for SVG, the card is still created and the file name is listed so it can be replaced. Post and product sources copy the settings only.
 
 ## Custom CSS
 Rules apply inside the cards of that slider only. `.title { color: red; }` styles `.title` inside each card; `& { border-radius: 16px; }` (or plain declarations) styles the card wrapper. Only a whitelist of properties is accepted (shown under the field).

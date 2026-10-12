@@ -1,2 +1,0 @@
-To generate the .pot file, use a tool like Poedit or WP-CLI:
-wp i18n make-pot /var/www/html/wordpress/wp-content/plugins/slide-crafter-reborn languages/slide-crafter-reborn.pot

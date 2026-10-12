@@ -338,6 +338,12 @@ function slidecrafterreborn_save_callback($post) {
             <button type="button" id="copy-shortcode" class="button" title="<?php esc_attr_e('Copy to clipboard', 'slide-crafter-reborn'); ?>" aria-label="<?php esc_attr_e('Copy to clipboard', 'slide-crafter-reborn'); ?>"><span class="dashicons dashicons-admin-page"></span></button>
         </div>
         <p class="description"><?php esc_html_e('Or add the “Slide Crafter” block in the editor.', 'slide-crafter-reborn'); ?></p>
+        <?php if ($post->post_status !== 'auto-draft' && current_user_can('edit_post', $post->ID)) : ?>
+            <p class="scr-save__export">
+                <a class="button" href="<?php echo esc_url(slidecrafterreborn_portable_export_url($post->ID)); ?>"><span class="dashicons dashicons-download" aria-hidden="true"></span> <?php esc_html_e('Export', 'slide-crafter-reborn'); ?></a>
+            </p>
+            <p class="description"><?php esc_html_e('Downloads a zip with the settings and the images stored on this site.', 'slide-crafter-reborn'); ?></p>
+        <?php endif; ?>
         <?php if (current_user_can('delete_post', $post->ID)) : ?>
             <p class="scr-save__trash"><a class="submitdelete" href="<?php echo esc_url(get_delete_post_link($post->ID)); ?>"><?php esc_html_e('Move to Trash', 'slide-crafter-reborn'); ?></a></p>
         <?php endif; ?>

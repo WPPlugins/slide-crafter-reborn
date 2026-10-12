@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Slide Crafter Reborn 2.0.0\n"
+"Project-Id-Version: Slide Crafter Reborn 2.1.0\n"
 "Language: fr_FR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -15,6 +15,9 @@ msgstr "%s (copie)"
 
 msgid "(empty card)"
 msgstr "(carte vide)"
+
+msgid "A new slider is created from the zip."
+msgstr "Un nouveau slider est créé à partir du fichier."
 
 msgid "A short description that makes people want to read more."
 msgstr "Une courte description qui donne envie d'en savoir plus."
@@ -558,6 +561,57 @@ msgstr "slide"
 
 msgid "{{index}} / {{slidesLength}}"
 msgstr "{{index}} / {{slidesLength}}"
+
+msgid "Downloads a zip with the settings and the images stored on this site."
+msgstr "Télécharge un zip avec les réglages et les images présentes sur ce site."
+
+msgid "Export"
+msgstr "Exporter"
+
+msgid "Image not imported: %1$s (%2$s)"
+msgstr "Image non importée : %1$s (%2$s)"
+
+msgid "Import"
+msgstr "Importer"
+
+msgid "Import a slider"
+msgstr "Importer un slider"
+
+msgid "Imported slider"
+msgstr "Slider importé"
+
+msgid "Missing image in the package: %s"
+msgstr "Image absente du fichier : %s"
+
+msgid "No slider data in this package."
+msgstr "Ce fichier ne contient pas de slider."
+
+msgid "Posts and products are not copied, only the settings."
+msgstr "Les articles et les produits ne sont pas copiés, seulement les réglages."
+
+msgid "Slider imported."
+msgstr "Slider importé."
+
+msgid "The package could not be written."
+msgstr "Le fichier n’a pas pu être préparé."
+
+msgid "The package is not a valid slider file."
+msgstr "Ce fichier n’est pas un slider."
+
+msgid "The package is too large."
+msgstr "Le fichier est trop lourd."
+
+msgid "This package uses a format this version does not read."
+msgstr "Ce fichier utilise un format que cette version ne lit pas."
+
+msgid "You are not allowed to export this slider."
+msgstr "Vous n’avez pas le droit d’exporter ce slider."
+
+msgid "You are not allowed to import a slider."
+msgstr "Vous n’avez pas le droit d’importer un slider."
+
+msgid "Zip support is missing on this server."
+msgstr "Ce serveur ne peut pas ouvrir les fichiers zip."
 
 msgid "%d card"
 msgid_plural "%d cards"

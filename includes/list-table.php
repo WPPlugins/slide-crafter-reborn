@@ -64,6 +64,7 @@ function slidecrafterreborn_row_actions($actions, $post) {
         'slidecrafterreborn_duplicate_' . (int) $post->ID
     );
     $actions['scr_duplicate'] = '<a href="' . esc_url($url) . '">' . esc_html__('Duplicate', 'slide-crafter-reborn') . '</a>';
+    $actions['scr_export'] = '<a href="' . esc_url(slidecrafterreborn_portable_export_url($post->ID)) . '">' . esc_html__('Export', 'slide-crafter-reborn') . '</a>';
     return $actions;
 }
 add_filter('post_row_actions', 'slidecrafterreborn_row_actions', 10, 2);
