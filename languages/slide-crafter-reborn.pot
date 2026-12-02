@@ -1,3 +1,4 @@
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: Slide Crafter Reborn 2.1.0\n"
@@ -7,7 +8,8 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-msgid "%d cards generated. Review them below, tweak anything you like, then save."
+msgid ""
+"%d cards generated. Review them below, tweak anything you like, then save."
 msgstr ""
 
 msgid "%s (copy)"
@@ -157,10 +159,13 @@ msgstr ""
 msgid "Delay between slides (ms)"
 msgstr ""
 
-msgid "Describe what you want in the slider first — be as specific as you like."
+msgid ""
+"Describe what you want in the slider first — be as specific as you like."
 msgstr ""
 
-msgid "Describe your slider in plain language — the AI writes the HTML cards for you."
+msgid ""
+"Describe your slider in plain language — the AI writes the HTML cards for "
+"you."
 msgstr ""
 
 msgid "Desktop"
@@ -175,7 +180,9 @@ msgstr ""
 msgid "Duplicate card"
 msgstr ""
 
-msgid "Each rule is applied inside the cards of this slider only. Use & (or declarations without a selector) to style the card wrapper itself."
+msgid ""
+"Each rule is applied inside the cards of this slider only. Use & (or "
+"declarations without a selector) to style the card wrapper itself."
 msgstr ""
 
 msgid "Edit Slide"
@@ -241,7 +248,11 @@ msgstr ""
 msgid "Insert a template…"
 msgstr ""
 
-msgid "Install and activate the WordPress \"AI\" plugin, then go to Settings → Connectors and add an API key (OpenAI, Anthropic, or Google AI). Once that is done, a Generate button appears here to create all your cards from a single sentence."
+msgid ""
+"Install and activate the WordPress \"AI\" plugin, then go to Settings → "
+"Connectors and add an API key (OpenAI, Anthropic, or Google AI). Once that "
+"is done, a Generate button appears here to create all your cards from a "
+"single sentence."
 msgstr ""
 
 msgid "Invalid or missing slide ID."
@@ -295,13 +306,17 @@ msgstr ""
 msgid "Next slide"
 msgstr ""
 
-msgid "No AI connector configured. Go to Settings → Connectors, add an API key, then come back here."
+msgid ""
+"No AI connector configured. Go to Settings → Connectors, add an API key, "
+"then come back here."
 msgstr ""
 
-msgid "No AI connector is configured or ready. Please go to Settings → Connectors."
+msgid ""
+"No AI connector is configured or ready. Please go to Settings → Connectors."
 msgstr ""
 
-msgid "No AI connector is configured. Please set one up in Settings → Connectors."
+msgid ""
+"No AI connector is configured. Please set one up in Settings → Connectors."
 msgstr ""
 
 msgid "No cards defined for this slide."
@@ -550,7 +565,9 @@ msgstr ""
 msgid "Your title"
 msgstr ""
 
-msgid "e.g. 4 cards about our best hiking boots, with image, title and short description"
+msgid ""
+"e.g. 4 cards about our best hiking boots, with image, title and short "
+"description"
 msgstr ""
 
 msgid "e.g. news, events"
@@ -618,3 +635,5 @@ msgid_plural "%d cards"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Too many requests. Try again in a few minutes."
+msgstr ""

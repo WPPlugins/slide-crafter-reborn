@@ -133,15 +133,25 @@ function slidecrafterreborn_collect_cards($slide) {
             'no_found_rows'       => true,
             'ignore_sticky_posts' => true,
             // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- single indexed taxonomy lookup, capped at a few posts.
-            'tax_query'           => [[
-                'taxonomy' => 'product_visibility',
-                'field'    => 'name',
-                'terms'    => 'featured',
-            ]],
+            'tax_query'           => [
+                'relation' => 'AND',
+                [
+                    'taxonomy' => 'product_visibility',
+                    'field'    => 'name',
+                    'terms'    => 'featured',
+                ],
+                [
+                    'taxonomy' => 'product_visibility',
+                    'field'    => 'name',
+                    'terms'    => 'exclude-from-catalog',
+                    'operator' => 'NOT IN',
+                ],
+            ],
         ];
         $query = new WP_Query($args);
         if (!$query->have_posts()) {
-            unset($args['tax_query']);
+            unset($args['tax_query'][0]);
+            $args['tax_query'] = array_values($args['tax_query']);
             $args['orderby'] = 'date';
             $args['order']   = 'DESC';
             $query = new WP_Query($args);

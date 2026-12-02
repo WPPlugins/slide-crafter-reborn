@@ -83,7 +83,7 @@ function slidecrafterreborn_duplicate_slide() {
     );
     $new_id = wp_insert_post([
         'post_type'   => 'slcr_reborn_slide',
-        'post_status' => 'publish',
+        'post_status' => slidecrafterreborn_status_for_save(),
         'post_title'  => wp_slash($new_title),
     ], true);
     if (is_wp_error($new_id)) {

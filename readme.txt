@@ -4,8 +4,8 @@ Contributors: tlloancy
 Donate link: https://donorbox.org/wordpress-plugins
 Tags: slider, carousel, responsive, posts, dynamic
 Requires at least: 6.3
-Tested up to: 7.1
-Stable tag: 2.1.0
+Tested up to: 7.2
+Stable tag: 2.1.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -49,6 +49,13 @@ Images in the first visible slides (based on “slides per view”) load eagerly
 Card HTML is passed through `wp_kses_post`. Custom CSS is restricted to a property allow-list.
 
 == Changelog ==
+= 2.1.1 =
+* Security: users who cannot publish posts (contributors) now save, duplicate and import sliders as drafts. They were published, and so shown to every visitor.
+* Security: custom CSS can no longer use `position: fixed` or `sticky` (a rule could cover the whole page).
+* Fix: the WooCommerce source and the product card helper no longer expose products hidden from the catalogue or unpublished.
+* Fix: AI generation always asks for at least one card, and is limited to 20 requests per 10 minutes per user.
+* Fix: the plugin's data is removed on every site of a network when the plugin is deleted.
+* Fix: French translation rebuilt from the .po.
 = 2.1.0 =
 * New: export a slider as a zip (settings, cards, and the media-library images used in the cards) from the slider screen or the slides list.
 * New: import that zip from the slides list. A new slider is created. An image already in the library with the same bytes is reused. SVG is included; if this site refuses it, the file name is listed. Posts and products copy the settings only.

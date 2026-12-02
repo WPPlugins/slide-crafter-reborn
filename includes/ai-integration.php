@@ -40,11 +40,20 @@ add_action( 'wp_ajax_slidecrafterreborn_generate_cards_ai', function () {
     }
 
     $prompt     = isset( $_POST['prompt'] )     ? sanitize_textarea_field( wp_unslash( $_POST['prompt'] ) )     : '';
-    $card_count = isset( $_POST['card_count'] ) ? min( absint( wp_unslash( $_POST['card_count'] ) ), 10 )        : 3;
+    $card_count = isset( $_POST['card_count'] ) ? max( 1, min( absint( wp_unslash( $_POST['card_count'] ) ), 10 ) ) : 3;
 
     if ( empty( $prompt ) ) {
         wp_send_json_error( [ 'message' => __( 'Please describe what you want in your slider.', 'slide-crafter-reborn' ) ] );
     }
+
+    // Each generation is a paid call to the AI provider: cap how often one account can ask.
+    $limit_key = 'slidecrafterreborn_ai_rl_' . get_current_user_id();
+    $used      = (int) get_transient( $limit_key );
+    if ( $used >= 20 ) {
+        wp_send_json_error( [ 'message' => __( 'Too many requests. Try again in a few minutes.', 'slide-crafter-reborn' ) ] );
+    }
+    set_transient( $limit_key, $used + 1, 10 * MINUTE_IN_SECONDS );
+    $prompt = function_exists( 'mb_substr' ) ? mb_substr( $prompt, 0, 1000 ) : substr( $prompt, 0, 1000 );
 
     $full_prompt = "You are an HTML card generator for a WordPress slider plugin.
 Create exactly {$card_count} slider cards about: {$prompt}

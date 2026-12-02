@@ -548,7 +548,7 @@ function slidecrafterreborn_portable_import_package($read) {
 
     $new_id = wp_insert_post([
         'post_type'   => 'slcr_reborn_slide',
-        'post_status' => 'publish',
+        'post_status' => slidecrafterreborn_status_for_save(),
         'post_title'  => wp_slash($title),
     ], true);
     if (is_wp_error($new_id)) {

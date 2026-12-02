@@ -361,6 +361,10 @@ function slidecrafterreborn_sanitize_css($css, $scope = '') {
             if (preg_match('/url\s*\(|expression|@import|javascript:|behavior|binding|\\\\/i', $value)) {
                 continue;
             }
+            // A slider rule must not be able to cover the page (fixed overlay).
+            if ($name === 'position' && preg_match('/fixed|sticky/i', $value)) {
+                continue;
+            }
             $value = trim(str_replace(['{', '}', '<', '>', '"', "'", ';'], '', $value));
             if ($value !== '') {
                 $decls .= $name . ':' . $value . ';';

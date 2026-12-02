@@ -41,6 +41,20 @@ function slidecrafterreborn_parse_request($src) {
     return ['cards' => $cards, 'settings' => $settings];
 }
 
+/**
+ * Status a save should give the slide. Users who cannot publish posts keep their sliders as
+ * drafts: a published slider is shown to every visitor through its shortcode.
+ *
+ * @param int $post_id Existing slide ID, or 0.
+ */
+function slidecrafterreborn_status_for_save($post_id = 0) {
+    if (current_user_can('publish_posts')) {
+        return 'publish';
+    }
+    $current = $post_id ? get_post_status($post_id) : '';
+    return ($current && 'auto-draft' !== $current) ? $current : 'draft';
+}
+
 function slidecrafterreborn_store_slide_data($post_id, $title, $parsed) {
     // update_post_meta() unslashes its input: slash it so backslashes (CSS escapes…) survive.
     update_post_meta($post_id, '_slidecrafterreborn_data', wp_slash([
@@ -78,7 +92,7 @@ add_action('wp_ajax_slidecrafterreborn_save_slide', function () {
     $post_data = [
         'post_title'  => wp_slash($title),
         'post_type'   => 'slcr_reborn_slide',
-        'post_status' => 'publish',
+        'post_status' => slidecrafterreborn_status_for_save($post_id),
     ];
     if ($post_id) {
         $post_data['ID'] = $post_id;
@@ -178,6 +192,9 @@ add_action('wp_ajax_slidecrafterreborn_get_product_html', function () {
         wp_send_json_error([], 403);
     }
     $product_id = isset($_POST['product_id']) ? absint($_POST['product_id']) : 0;
+    if ($product_id && 'publish' !== get_post_status($product_id) && !current_user_can('edit_post', $product_id)) {
+        wp_send_json_error([], 403);
+    }
     $html       = slidecrafterreborn_render_product_card($product_id);
     if ($html === '') {
         wp_send_json_error();
